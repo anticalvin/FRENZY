@@ -580,7 +580,7 @@ function openPublish(pre){
  $('#fl',w).onchange=e=>add(e.target.files);const dz=$('#dz',w);
  dz.ondragover=e=>{e.preventDefault();dz.classList.add('hot')};dz.ondragleave=()=>dz.classList.remove('hot');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('hot');add(e.dataTransfer.files)};
  const tg=()=>{const t=$('#tg',w);t.innerHTML='';['film','digital','series','process','music','p5'].forEach(n=>{const b=h('button','glass pill'+(D.tags.has(n)?' on':''),n);b.onclick=()=>{D.tags.has(n)?D.tags.delete(n):D.tags.add(n);tg()};t.append(b)})};
- $('#cm',w).onclick=()=>{o.remove();openCamera()};$('#sk',w).onclick=()=>sketchEd('',c=>{D.items.push({t:'p5',code:c,ar:1});D.tags.add('p5');tg();refresh()});
+ $('#cm',w).style.display=CAM?'':'none';$('#cm',w).onclick=()=>{o.remove();openCamera()};$('#sk',w).onclick=()=>sketchEd('',c=>{D.items.push({t:'p5',code:c,ar:1});D.tags.add('p5');tg();refresh()});
  cap.oninput=refresh;tg();show(1);if(pre&&pre.length)add(pre);
  go.onclick=async()=>{go.disabled=true;go.textContent=online?'Uploading…':'Publishing…';
   const items=D.items.length?D.items:[{t:'note',text:cap.value.trim(),ar:.8}],ar=D.items.length?arv():.8;
@@ -643,10 +643,11 @@ function editPhoto(it,done,cancel){if(!it.src){it.src=it.url;it.sar=it.ar}
    close();hap('ok');done()};
   grid();panel();requestAnimationFrame(size)};im.src=it.src}
 /* ---------- camera: slides in from the left of the feed ---------- */
+/* Hidden for now. Set CAM to true to bring the n0ise camera back. */
 const CV=h('div','');CV.id='camv';CV.innerHTML='<div class="edge" id="cedge"></div>';document.body.append(CV);
-let camX=0,camFrame=null,camT=0;const camW=()=>innerWidth;
+const CAM=false;let camX=0,camFrame=null,camT=0;const camW=()=>innerWidth;
 let camReady=false,camWant=false;
-function camMount(){if(camFrame)return;camFrame=h('iframe');camFrame.title='Camera';camFrame.setAttribute('allow','camera; microphone; fullscreen');camFrame.src='cam/index.html?v=2';CV.prepend(camFrame)}
+function camMount(){if(!CAM||camFrame)return;camFrame=h('iframe');camFrame.title='Camera';camFrame.setAttribute('allow','camera; microphone; fullscreen');camFrame.src='cam/index.html?v=2';CV.prepend(camFrame)}
 const camPost=m=>{try{camFrame&&camFrame.contentWindow.postMessage(m,location.origin)}catch{}};
 function camStart(){camMount();camWant=true;if(camReady)camPost({n0ise:'start'})}
 function camStop(){camWant=false;camPost({n0ise:'stop'})}
@@ -655,7 +656,7 @@ function camSet(x,anim){clearTimeout(camT);camX=clamp(x,0,camW());const tr=anim?
  if(camX>camW()*.04)camStart();else if(!camX)camStop();
  if(anim)camT=setTimeout(()=>{if(camX<=0){CV.style.visibility='hidden'}},430)}
 const camOpen=()=>camX>=camW()-1,camLive=()=>camX>0;
-function openCamera(){camSet(camW(),true);hap('m')}
+function openCamera(){if(!CAM)return;camSet(camW(),true);hap('m')}
 function closeCamera(){camSet(0,true);hap('l')}
 function camDrag(el,start,when){let sx=0,sy=0,t0=0,mode=0,x0=0;
  el.addEventListener('touchstart',e=>{if(e.touches.length!=1||!when())return;const t=e.touches[0];sx=t.clientX;sy=t.clientY;t0=performance.now();mode=0;x0=start()},{passive:true});
@@ -664,10 +665,10 @@ function camDrag(el,start,when){let sx=0,sy=0,t0=0,mode=0,x0=0;
   if(mode==1){if(e.cancelable)e.preventDefault();camSet(x0+dx,false)}},{passive:false});
  const end=e=>{if(mode!=1){mode=0;return}mode=0;const t=e.changedTouches[0],dx=t.clientX-sx,v=dx/Math.max(1,performance.now()-t0),W=camW();const open=x0==0?(camX>W*.3||v>.5):(camX>W*.7&&v>-.5);open?(camSet(W,true),hap('m')):(camSet(0,true),hap('l'))};
  el.addEventListener('touchend',end);el.addEventListener('touchcancel',end)}
-camDrag($('#feed'),()=>camX,()=>curV=='feed'&&!nSheets&&!camLive());
+camDrag($('#feed'),()=>camX,()=>CAM&&curV=='feed'&&!nSheets&&!camLive());
 camDrag($('#cedge'),()=>camW(),()=>camOpen());
 addEventListener('resize',()=>{if(camOpen())camSet(camW(),false)});
-setTimeout(()=>(window.requestIdleCallback?requestIdleCallback(camMount):camMount()),1800);
+if(CAM)setTimeout(()=>(window.requestIdleCallback?requestIdleCallback(camMount):camMount()),1800);
 addEventListener('message',e=>{if(e.origin!==location.origin)return;const d=e.data;if(!d||!d.n0ise)return;
  if(d.n0ise=='ready'){camReady=true;if(camWant)camPost({n0ise:'start'})}
  if(d.n0ise=='close')closeCamera();
