@@ -6,7 +6,7 @@ import { loadKey } from './lib/identity'
 import { loadOps, startSync } from './lib/sync'
 import { startMesh } from './lib/mesh'
 import { startRelay } from './lib/relay'
-import { sb } from './lib/cloud'
+import { sb, rpc } from './lib/cloud'
 import { go, Btn, Icon, useRoute } from './ui/bits'
 import { Home } from './views/Home'
 import Atlas from './views/Atlas'
@@ -15,7 +15,8 @@ import { IdeaView } from './views/Idea'
 import { You, PersonView } from './views/You'
 import Nearby from './views/Nearby'
 import { Sheets } from './views/Sheets'
-import { NEARBY } from './lib/words'
+import { NEARBY, slug } from './lib/words'
+import type { Topic } from './lib/types'
 import font400 from '@fontsource/atkinson-hyperlegible/files/atkinson-hyperlegible-latin-400-normal.woff2?url'
 import font700 from '@fontsource/atkinson-hyperlegible/files/atkinson-hyperlegible-latin-700-normal.woff2?url'
 export { sb }
@@ -30,6 +31,15 @@ export function boot() {
 export async function topics() {
   await boot()
   return Object.values(get().topics).filter(t => t.key !== NEARBY).sort((a,b) => a.title.localeCompare(b.title)).map(({key,title}) => ({key,title}))
+}
+export async function createLinkedTopic(title: string) {
+  await boot()
+  const key=slug(title).replace(/-+$/,'')
+  if(!key||title.trim().length>80)throw new Error('Enter a valid topic name.')
+  const topic=await rpc<Topic>('alive_start_topic',{p:{key,title:title.trim(),description:'',field:'other'}})
+  if(!topic?.key)throw new Error('The topic could not be created.')
+  set(s=>({topics:{...s.topics,[topic.key]:topic}}))
+  return {key:topic.key,title:topic.title}
 }
 export function hide() { openSheet(null);root?.unmount();root=undefined;shadow?.replaceChildren(document.createElement('slot')) }
 export function syncTheme(theme: 'dark' | 'light') { if (get().prefs.theme !== theme) setPrefs({theme}) }
@@ -50,7 +60,7 @@ export async function mount(host: HTMLElement) {
     .view {padding-bottom:30px}
     .topic .compose {bottom:0} .topic .talk {padding-bottom:20px} .topic .compose {padding-bottom:8px}
     .embedded-tools {position:relative;z-index:5;display:flex;gap:6px;justify-content:space-between;align-items:center;padding:calc(var(--st) + 8px) 12px 0}
-    .embedded-tools strong {font-size:1.15rem;letter-spacing:-.045em}
+    .embedded-tools strong {font-size:1.05rem;letter-spacing:-.045em;white-space:nowrap} .embedded-tools .btnrow{gap:2px;flex-wrap:nowrap}
     .embedded-tools .btn {min-height:44px;padding:5px 10px;font-size:.82rem}
     .embedded-tools + main {--st:0px}
     .net {padding:6px 12px}
@@ -76,7 +86,8 @@ function Embedded({host}:{host:HTMLElement}) {
   return <div className={'app'+(a==='t'||a==='i'?' deep':'')}><div className="stage">
     <header className="embedded-tools"><strong>alive / explore</strong><div className="btnrow">
       <Btn look="bare" icon="atlas" onClick={()=>go('/atlas')}>Atlas</Btn>
-      <Btn look="bare" icon="plus" onClick={()=>openSheet({name:'create'})}>New</Btn>
+      <Btn look="bare" onClick={()=>{location.hash='#/posts'}}>Posts</Btn>
+      <Btn look="bare" icon="plus" aria-label="New Atlas topic" onClick={()=>openSheet({name:'create'})}/ >
       <Btn look="bare" icon="gear" aria-label="Atlas settings" onClick={()=>go('/you')}/>
     </div></header>
     {cloud !== 'ok' && cloud !== 'checking' && <div className="net" role="status"><Icon n="clock" s={16}/><span>{cloud==='offline'?'Offline':'Cloud isn’t answering'}. {ops?ops+' items saved to send later.':'Your Atlas is still available.'}</span><a href="#/nearby">Nearby</a></div>}

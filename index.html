@@ -25,7 +25,7 @@ button{background:none;border:0;cursor:pointer;padding:0}
 .brand{padding:8px 18px;font:700 20px var(--f);letter-spacing:-.06em}
 .view{position:absolute;inset:0;display:none;overflow-y:auto;overflow-x:hidden;padding:calc(env(safe-area-inset-top,0px) + 14px) 0 130px;-webkit-overflow-scrolling:touch}
 .view.on{display:block}
-#feed{overflow:hidden;padding:0}#me,#explore,#discover{padding-top:0}#explore{padding:0;overflow:hidden}#atlas-host{position:absolute;inset:0}.atlas-loading{position:absolute;inset:25% 12px auto;text-align:center;color:var(--mut)}.atlas-link{margin:8px 0;min-height:44px;width:100%;justify-content:center}.atlas-pick{width:100%;margin:6px 0 10px}#tabs button{padding-inline:clamp(8px,3vw,14px)}
+#feed{overflow:hidden;padding:0}#me,#explore,#discover{padding-top:0}#explore{padding:0;overflow:hidden}#atlas-host{position:absolute;inset:0}.atlas-loading{position:absolute;inset:25% 12px auto;text-align:center;color:var(--mut)}.atlas-link{margin:8px 0;min-height:44px;width:100%;justify-content:center}.atlas-pick{width:100%;margin:6px 0 10px}.composer-kind{display:grid;gap:10px}.composer-kind button{text-align:left;border-radius:20px;padding:20px;min-height:82px;display:grid;gap:5px}.composer-kind strong{font-size:18px;letter-spacing:-.03em}.tag-input{display:flex;gap:8px;align-items:center}.tag-input input{min-width:0;flex:1}.tag-input button{min-height:44px;flex:none}.tag-list{gap:6px}.tag-list .pill,.post-tags .pill{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:normal;overflow-wrap:anywhere}.tag-list .pill{min-height:44px}.post-tags{margin:10px 0}.post-tags .pill{min-height:44px}.searchhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px}.searchhead strong{font-size:20px;letter-spacing:-.04em}.searchhead button{min-height:44px}.composer-topic{border:1px solid var(--gb);border-radius:16px;padding:10px 12px;margin-bottom:8px}.composer-topic[hidden]{display:none}.post-submit{position:sticky;bottom:-24px;z-index:2;background:var(--bg);margin:12px -2px -4px;padding:8px 2px 14px;border-top:1px solid var(--gb);border-radius:0 0 14px 14px}.post-submit .big{margin:0}.active-filter{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 0;font-size:13px;color:var(--mut)}.active-filter[hidden]{display:none}.active-filter strong{color:var(--fg);overflow-wrap:anywhere}.active-filter button{flex:none;min-height:36px}.text-body{min-height:142px}.note{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.35}#tabs button{padding-inline:clamp(8px,3vw,14px)}
 #top{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;z-index:30}
 #top div{display:flex;gap:8px}#alive{color:inherit;text-decoration:none}@media(max-width:359px){#top div{gap:5px}#top .pill{padding:8px 10px}}
 /* liquid tab bar */
@@ -37,6 +37,7 @@ button{background:none;border:0;cursor:pointer;padding:0}
 #ind::after{content:"";position:absolute;left:12px;right:12px;top:2px;height:42%;border-radius:99px;background:linear-gradient(rgba(255,255,255,.4),rgba(255,255,255,0))}
 :root[data-theme=light] #ind::after{background:linear-gradient(rgba(255,255,255,.9),rgba(255,255,255,0))}
 #tabs.press #ind{scale:1.1 1.2}
+@media(max-width:360px){#tabs{gap:0;padding:5px}#tabs button{padding-inline:9px;font-size:12px}#tabs button.plus{padding-inline:12px}}
 #tabs{transition:opacity .25s}#tabs.away{opacity:0;pointer-events:none}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 /* drum */
@@ -174,7 +175,7 @@ label.k{display:block;font-size:12px;color:var(--mut);margin-top:12px}
 <main>
 <section class="view on" id="feed"></section>
 <section class="view" id="explore"><div id="atlas-host"><div class="atlas-loading" role="status">Loading Atlas…</div></div></section>
-<section class="view" id="discover"><div class="ex"><input class="glass" id="q" placeholder="Search"><div class="chips" id="chips"></div></div><div class="ppl" id="ppl"></div><div class="mas" id="mas"></div><div id="sen"></div></section>
+<section class="view" id="discover"><div class="ex"><div class="searchhead"><strong>Explore posts</strong><button id="to-atlas" class="glass pill" aria-label="Back to Atlas">Atlas</button></div><input class="glass" id="q" placeholder="Search posts, tags or people" aria-label="Search posts, tags or people"><div class="chips" id="chips"></div><div class="active-filter" id="active-filter" hidden><strong id="active-tag"></strong><button class="glass pill" id="clear-tag">Clear tag</button></div></div><div class="ppl" id="ppl"></div><div class="mas" id="mas"></div><div id="sen"></div><p id="empty-posts" class="mut" style="padding:20px;text-align:center" hidden>No posts match. Try another search or tag.</p></section>
 <section class="view" id="act"></section>
 <section class="view" id="me"></section>
 </main>
@@ -321,6 +322,10 @@ let atlasModule=null,atlasPromise=null;
 function getAtlas(){return atlasPromise||(atlasPromise=import('./atlas/entry.js').then(m=>(atlasModule=m)).catch(e=>{atlasPromise=null;throw e}))}
 const isAtlasRoute=()=>/^#\/(atlas|t|i|p|nearby|join|you|search)(?:\/|\?|$)/.test(location.hash);
 const atlasTag=t=>typeof t==='string'&&t.startsWith('atlas:')?t.slice(6):'';
+const tagKey=value=>String(value||'').normalize('NFKC').trim().replace(/^#+/,'').toLowerCase().replace(/['’]/g,'').replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-+|-+$/g,'').slice(0,80).replace(/-+$/,'');
+const publicTags=p=>[...new Set((p.tags||[]).filter(t=>typeof t==='string'&&!t.startsWith('atlas:')).map(tagKey).filter(Boolean))];
+const isPostsRoute=()=>/^#\/posts(?:\/|$)/.test(location.hash);
+function openExplorePosts(t=''){const hash='#/posts'+(t?'/'+encodeURIComponent(tagKey(t)):'');if(location.hash!==hash)location.hash=hash;else route()}
 const atlasKey=p=> (p.tags||[]).map(atlasTag).find(k=>/^[\p{L}\p{N}][\p{L}\p{N}-]{0,79}$/u.test(k))||'';
 async function showAtlas(){const host=$('#atlas-host');if(!host.querySelector('.atlas-loading')&&!host.shadowRoot?.childNodes.length){const status=h('div','atlas-loading','Loading Atlas…');status.setAttribute('role','status');host.append(status)}try{const a=await getAtlas();await a.boot();if(curV!=='explore')return;a.syncTheme(document.documentElement.dataset.theme==='light'?'light':'dark');await a.mount(host);if(curV!=='explore'){a.hide();return}host.querySelector('.atlas-loading')?.remove()}catch(e){console.warn('Atlas load:',e);const status=host.querySelector('.atlas-loading');if(status){status.textContent='Atlas could not load. ';const retry=h('button','glass pill','Retry');retry.onclick=showAtlas;status.append(retry)}}}
 function openAtlas(key=''){const hash='#/atlas'+(key?'/'+encodeURIComponent(key):'');if(location.hash!==hash)location.hash=hash;go2('explore',true)}
@@ -335,7 +340,7 @@ async function sbInit(){cloudErr='';if(!VZN.key){cloudErr='no API key configured
   const r=await tmo(sb.from('posts').select('id',{head:true,count:'exact'}),7000);if(r.error)throw r.error;online=true;
   sb.auth.onAuthStateChange((ev,s)=>{const u=s?s.user:null;if(ev=='PASSWORD_RECOVERY')setTimeout(newPwSheet,300);if((u&&u.id)!==(user&&user.id)){user=u;afterAuth()}})}
  catch(e){online=false;sb=null;cloudErr=(e&&e.message)||'unreachable';console.warn('Alive cloud:',e)}}
-async function afterAuth(){if(authOv){authOv.remove();authOv=null}dmInit();await loadProfile();await loadRemote();await loadCounts();await loadFollowing();drawChips();renderAll();if(user){toast('Signed in');if(!me.onboarded)onboard();else if(PEND){const f=PEND;PEND=null;setTimeout(()=>openPublish(f),400)}}}
+async function afterAuth(){tagEpoch++;tagMatches=[];tagOffset=0;tagEnd=false;tagPending=false;if(authOv){authOv.remove();authOv=null}dmInit();await loadProfile();await loadRemote();await loadCounts();await loadFollowing();drawChips();renderAll();if(user){toast('Signed in');if(!me.onboarded)onboard();else if(PEND){const f=PEND;PEND=null;setTimeout(()=>openPublish(f.pre,f.mode,f.topic),400)}}}
 async function loadRemote(){if(!online)return;
  const{data,error}=await sb.from('posts').select(POSTSEL).order('created_at',{ascending:false}).limit(80);
  if(error||!data)return;Object.keys(state.l).forEach(k=>{if(k.length>20)delete state.l[k]});Object.keys(state.s).forEach(k=>{if(k.length>20)delete state.s[k]});
@@ -380,7 +385,7 @@ function onboard(){const w=h('div','',`<h3>Welcome to Alive</h3><p class="mut">C
  let tm,okH=true;const hd=$('#hd',w),hm=$('#hm',w),RE=/^[a-z0-9_.]{2,30}$/;
  hd.oninput=()=>{hd.value=hd.value.toLowerCase().replace(/[^a-z0-9_.]/g,'');clearTimeout(tm);okH=false;if(!RE.test(hd.value)){hm.textContent='Use 2–30 letters, numbers, dots or underscores.';return}hm.textContent='Checking…';
   tm=setTimeout(async()=>{const r=await sb.from('profiles').select('id').eq('username',hd.value).maybeSingle();const free=!r.data||r.data.id==user.id;okH=free;hm.textContent=free?'Available':'Already taken'},350)};
- const finish=async(useForm)=>{if(useForm){if(!okH&&hd.value!=me.handle){hm.textContent='Pick an available handle first.';hap('no');return}me.name=$('#n',w).value.trim()||me.name||'You';me.handle=hd.value||me.handle}me.onboarded=true;const ok=await saveProfile();if(!ok){me.onboarded=false;return}o.remove();renderMe();if(useForm)hap('ok')};
+ const finish=async(useForm)=>{if(useForm){if(!okH&&hd.value!=me.handle){hm.textContent='Pick an available handle first.';hap('no');return}me.name=$('#n',w).value.trim()||me.name||'You';me.handle=hd.value||me.handle}me.onboarded=true;const ok=await saveProfile();if(!ok){me.onboarded=false;return}o.remove();renderMe();if(useForm)hap('ok');if(PEND){const f=PEND;PEND=null;setTimeout(()=>openPublish(f.pre,f.mode,f.topic),400)}};
  $('#go',w).onclick=()=>finish(true);$('#sk2',w).onclick=()=>finish(false)}
 const VBADGE='<svg class="vb" viewBox="0 0 24 24" width="18" height="18" role="img" aria-label="Verified creator" style="vertical-align:-3px;margin-left:6px"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="var(--bg,#000)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const need=msg=>{if(online&&!user){authSheet(msg);return true}return false};
@@ -390,7 +395,7 @@ async function publishRemote(rec,items){const{data:post,error}=await sb.from('po
  const r=await sb.from('post_items').insert(rows);if(r.error)throw r.error}catch(e){await sb.from('posts').delete().eq('id',post.id);throw e}}
 /* ---------- viewer ---------- */
 /* ---------- public profiles, follows, boards ---------- */
-const route=async()=>{if(isAtlasRoute()){go2('explore',true);return}const m=location.hash.match(/^#\/u\/([a-z0-9_.]+)/i);if(m){if(!online)return;go2('feed',true);history.replaceState(null,'',location.pathname+location.search);profileSheet(m[1]);return}
+const route=async()=>{if(isPostsRoute()){let t='';try{t=tagKey(decodeURIComponent(location.hash.slice(8)))}catch{}$('#q').value='';setDiscoveryTag(t||'All');go2('discover',true);return}if(isAtlasRoute()){go2('explore',true);return}const m=location.hash.match(/^#\/u\/([a-z0-9_.]+)/i);if(m){if(!online)return;go2('feed',true);history.replaceState(null,'',location.pathname+location.search);profileSheet(m[1]);return}
  const p=location.hash.match(/^#(?:\/post\/)?([a-f0-9-]{36}|u[0-9]+)$/i);if(p){go2('feed',true);let post=P.find(x=>x.id==p[1]);if(!post&&online&&/^[a-f0-9-]{36}$/i.test(p[1])){const r=await sb.from('posts').select(POSTSEL).eq('id',p[1]).maybeSingle();if(r.data)post=mapPost(r.data)}if(post){history.replaceState(null,'',location.pathname+location.search);openPost(post)}return}if(location.hash==='#/'||location.hash==='#/home')go2('feed',true)};
 addEventListener('hashchange',route);
 async function profileSheet(handle){
@@ -479,7 +484,7 @@ function openPost(p){seen(p);
  const inp=h('input');inp.placeholder='Add a comment';inp.onkeydown=async e=>{if(e.key!='Enter'||!inp.value.trim())return;const t=inp.value.trim();
   if(p.remote){if(need('Sign in to comment.'))return;const r=await sb.from('comments').insert({post_id:p.id,user_id:user.id,body:t.slice(0,500)});if(r.error){toast('Could not comment');return}cms.push({n:me.name,t})}
   else{(state.c[p.id]=state.c[p.id]||[]).push({n:me.name,t});save();cms=state.c[p.id]}inp.value='';hap('l');draw()};
- const key=atlasKey(p);if(key){const link=h('button','glass pill atlas-link','Explore related Atlas topic ↗');link.onclick=()=>{o.remove();openAtlasTopic(key)};vi.append(link)}
+ const chips=h('div','row post-tags');for(const t of publicTags(p)){const chip=h('button','glass pill');chip.textContent='#'+t;chip.onclick=()=>{o.remove();openExplorePosts(t)};chips.append(chip)}if(chips.children.length)vi.append(chips);const key=atlasKey(p);if(key){const link=h('button','glass pill atlas-link','Explore related Atlas topic ↗');link.onclick=()=>{o.remove();openAtlasTopic(key)};vi.append(link)}
  vi.append(row,inp,cm);const sim=similar(p);if(sim.length){const ml=h('div','mlt');sim.forEach(q=>{const c=h('button','mt');c.setAttribute('aria-label','Open '+(q.title||'post'));c.append(media({items:[q.items[0]]},{still:true}));c.onclick=()=>{close();setTimeout(()=>openPost(q),320)};ml.append(c)});vi.append(h('label','k','More like this'),ml)}
  const wrap=h('div','vwi');wrap.append(dz,vi);o=sheet(wrap,'vw');s=o.sheet;
  const close=()=>o.remove();
@@ -511,35 +516,41 @@ function similar(p,n=8){const v=vec(p);return P.filter(q=>q.id!=p.id).map(q=>({q
 const seen=p=>{SEEN[p.id]=(SEEN[p.id]||0)+1;const k=Object.keys(SEEN);if(k.length>400)delete SEEN[k[0]];ls.set('seen',SEEN)};
 /* ---------- explore (JS masonry, still media) ---------- */
 let tag='For you',exKey='',FOL=new Set(),exList=[],exN=0,exCs=[],exHs=[],exSeen=new Set(),exBusy=false,exEnd=false;
+const POST_TAGS=['film','digital','series','process','music','p5'], specialTag=t=>['For you','All','Following'].includes(t);let tagMatches=[],tagOffset=0,tagEnd=false,tagPending=false,tagEpoch=0;
+function setDiscoveryTag(t){if(tag!==t){tag=t;tagMatches=[];tagOffset=0;tagEnd=false;tagPending=false;tagEpoch++;exKey=''}drawChips();renderExplore();if(!specialTag(tag))void fetchTagPosts()}
+async function fetchTagPosts(){if(tagPending||tagEnd||specialTag(tag)||!online)return;const epoch=tagEpoch,k=tag;tagPending=true;
+ try{const r=await sb.from('posts').select(POSTSEL).contains('tags',[k]).order('created_at',{ascending:false}).range(tagOffset,tagOffset+39);if(epoch!==tagEpoch)return;if(r.error){tagEnd=true;return}const rows=r.data||[];tagOffset+=rows.length;tagEnd=rows.length<40;tagMatches.push(...rows.map(mapPost).filter(p=>p.items.length));exKey='';renderExplore()}finally{if(epoch===tagEpoch){tagPending=false;$('#empty-posts').hidden=exList.length>0}}}
+
 const PAGE=24;
 async function loadFollowing(){FOL=new Set();if(!online||!user)return;const r=await sb.from('follows').select('followee').eq('follower',user.id);(r.data||[]).forEach(x=>FOL.add(x.followee))}
-function drawChips(){const c=$('#chips');c.innerHTML='';const dv=h('button','glass pill','Drum view');dv.onclick=()=>go2('feed');const rf=h('button','glass pill','↻');rf.setAttribute('aria-label','Refresh');rf.onclick=()=>refreshExplore();c.append(dv,rf);
- ['For you','All',...(user?['Following']:[]),'film','digital','series','process','music','p5'].forEach(t=>{const b=h('button','glass pill'+(tag==t?' on':''),t);b.onclick=()=>{tag=t;drawChips();renderExplore()};c.append(b)})}
+function drawChips(){$('#active-filter').hidden=specialTag(tag);$('#active-tag').textContent=specialTag(tag)?'':'Tagged #'+tag;const c=$('#chips');c.innerHTML='';const dv=h('button','glass pill','Drum view');dv.onclick=()=>go2('feed');const rf=h('button','glass pill','↻');rf.setAttribute('aria-label','Refresh');rf.onclick=()=>refreshExplore();c.append(dv,rf);
+ const custom=[...new Set(P.flatMap(publicTags))].filter(t=>!POST_TAGS.includes(t)).sort();if(!specialTag(tag)&&!POST_TAGS.includes(tag)&&!custom.includes(tag))custom.unshift(tag);
+ ['For you','All',...(user?['Following']:[]),...POST_TAGS,...custom.slice(0,50)].forEach(t=>{const b=h('button','glass pill'+(tag==t?' on':''));b.textContent=specialTag(t)?t:'#'+t;b.setAttribute('aria-pressed',String(tag===t));b.onclick=()=>{if(!specialTag(t)){openExplorePosts(t);return}if(isPostsRoute()&&specialTag(t))history.replaceState(null,'','#/posts');setDiscoveryTag(t)};c.append(b)})}
 function tile(p,live){const x=h('div','it');x.style.aspectRatio=p.ar||.8;const m=media({items:[p.items[0]]},{still:true,p5:live});x.append(m,h('i','',esc(p.title)));
  const im=m.tagName=='IMG'?m:m.querySelector&&m.querySelector('img');if(im){im.loading='lazy';im.decoding='async';const ok=()=>im.classList.add('ld');if(im.complete&&im.naturalWidth)ok();else{im.onload=ok;im.onerror=ok}}
  if(p.items.length>1)x.append(h('s','','1/'+p.items.length));else if(p.items[0].t=='p5')x.append(h('s','','p5'));
- if(m.tagName=='VIDEO'){x.onmouseenter=()=>m.play().catch(()=>{});x.onmouseleave=()=>m.pause()}x.onclick=()=>openPost(p);return x}
-const exFilter=()=>{const q=$('#q').value.toLowerCase(),l=P.filter(p=>(tag=='All'||tag=='For you'||(tag=='Following'?p.uid&&FOL.has(p.uid):p.tags.includes(tag)))&&(!q||(p.title+nameOf(p)+p.tags.join(' ')+(p.credits||'')).toLowerCase().includes(q)));return tag=='For you'?rank(l):l};
+ if(m.tagName=='VIDEO'){x.onmouseenter=()=>m.play().catch(()=>{});x.onmouseleave=()=>m.pause()}x.setAttribute('role','button');x.tabIndex=0;x.setAttribute('aria-label','Open post '+(p.title||'Untitled'));x.onclick=()=>openPost(p);x.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPost(p)}};return x}
+const exFilter=()=>{const raw=$('#q').value.trim().toLowerCase(),q=raw.startsWith('#')?tagKey(raw):raw,all=[...new Map([...P,...tagMatches].map(p=>[p.id,p])).values()],l=all.filter(p=>(tag=='All'||tag=='For you'||(tag=='Following'?p.uid&&FOL.has(p.uid):publicTags(p).includes(tag)))&&(!q||(raw.startsWith('#')?publicTags(p).includes(q):[p.title,nameOf(p),publicTags(p).join(' '),p.caption,p.credits,...p.items.map(i=>i.text)].filter(Boolean).join(' ').toLowerCase().includes(q))));return tag=='For you'?rank(l):l};
 function exMore(){let n=0;while(exN<exList.length&&n<PAGE){const p=exList[exN++];if(exSeen.has(p.id))continue;exSeen.add(p.id);const i=exHs.indexOf(Math.min(...exHs));exHs[i]+=1/(p.ar||.8)+.03;exCs[i].append(tile(p,true));n++}}
-async function exFetchMore(){if(exBusy||exEnd||!online)return;exBusy=true;
+async function exFetchMore(){if(!specialTag(tag)){await fetchTagPosts();return}if(exBusy||exEnd||!online)return;exBusy=true;
  const from=REMOTE.length,r=await sb.from('posts').select(POSTSEL).order('created_at',{ascending:false}).range(from,from+39);exBusy=false;
  if(r.error||!r.data||!r.data.length){exEnd=true;return}if(r.data.length<40)exEnd=true;
  REMOTE=[...REMOTE,...r.data.map(mapPost).filter(p=>p.items.length)];rebuildP();exList=exFilter();exMore()}
-function renderExplore(){const q=$('#q').value.toLowerCase(),cols=innerWidth<700?2:innerWidth<1100?3:4,key=tag+'|'+q+'|'+cols+'|'+P.length+'|'+(P[0]&&P[0].id)+'|'+FOL.size;if(key==exKey)return;exKey=key;
- exCs=Array.from({length:cols},()=>h('div','mc'));exHs=Array(cols).fill(0);exSeen=new Set();exList=exFilter();exN=0;exMore();$('#mas').replaceChildren(...exCs)}
-if('IntersectionObserver' in window)new IntersectionObserver(es=>{if(!es[0].isIntersecting||curV!='explore')return;if(exN<exList.length)exMore();else exFetchMore()},{rootMargin:'600px'}).observe($('#sen'));
+function renderExplore(){const q=$('#q').value.toLowerCase(),cols=innerWidth<700?2:innerWidth<1100?3:4,key=tag+'|'+q+'|'+cols+'|'+P.length+'|'+(P[0]&&P[0].id)+'|'+FOL.size+'|'+tagMatches.length;if(key==exKey)return;exKey=key;
+ exCs=Array.from({length:cols},()=>h('div','mc'));exHs=Array(cols).fill(0);exSeen=new Set();exList=exFilter();exN=0;exMore();$('#mas').replaceChildren(...exCs);$('#empty-posts').hidden=exList.length>0||tagPending}
+if('IntersectionObserver' in window)new IntersectionObserver(es=>{if(!es[0].isIntersecting||curV!='discover')return;if(exN<exList.length)exMore();else exFetchMore()},{rootMargin:'600px'}).observe($('#sen'));
 /* explore refresh: pull down at the top, or tap ↻ */
 const EXV=$('#discover'),MAS=$('#mas'),PTR=h('div','ptr','<b><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="14" pathLength="100"/></svg></b>');MAS.before(PTR);
 let pBusy=0,pTrack=0,pY=0,pD=0;const PTH=72,still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 const pull=d=>{pD=d;MAS.style.transform=d?`translateY(${d}px)`:'';PTR.style.setProperty('--p',Math.min(d/PTH,1));PTR.style.setProperty('--o',Math.min(1,d/30));PTR.classList.toggle('arm',d>=PTH)};
 const spring=on=>MAS.style.transition=on?'transform .5s cubic-bezier(.2,.9,.25,1.12)':'none';
-EXV.addEventListener('touchstart',e=>{pTrack=0;if(pBusy||curV!='explore'||EXV.scrollTop>0||e.touches.length>1)return;pY=e.touches[0].clientY;pTrack=1},{passive:true});
+EXV.addEventListener('touchstart',e=>{pTrack=0;if(pBusy||curV!='discover'||EXV.scrollTop>0||e.touches.length>1)return;pY=e.touches[0].clientY;pTrack=1},{passive:true});
 EXV.addEventListener('touchmove',e=>{if(!pTrack)return;const dy=e.touches[0].clientY-pY;if(dy<=0||EXV.scrollTop>0){if(pD){spring(0);pull(0)}pTrack=pD?pTrack:0;return}
  if(e.cancelable)e.preventDefault();spring(0);const was=pD>=PTH;pull(Math.min(dy*.5,150));if(!was&&pD>=PTH)hap('m')},{passive:false});
 const pEnd=()=>{if(!pTrack)return;pTrack=0;if(pD>=PTH)refreshExplore();else{spring(1);pull(0)}};EXV.addEventListener('touchend',pEnd);EXV.addEventListener('touchcancel',pEnd);
 async function refreshExplore(){if(pBusy)return;pBusy=1;hap('l');EXV.scrollTo({top:0,behavior:'smooth'});spring(1);pull(60);PTR.classList.add('spin');PTR.style.setProperty('--o',1);
  SALT=Math.random()*1e9|0;await Promise.all([loadRemote().catch(()=>{}),new Promise(r=>setTimeout(r,700))]);
- exKey='';renderExplore();spring(1);pull(0);PTR.classList.remove('spin');PTR.style.setProperty('--o',0);
+ exKey='';tagEpoch++;tagMatches=[];tagOffset=0;tagEnd=false;tagPending=false;exEnd=false;drawChips();renderExplore();if(!specialTag(tag))void fetchTagPosts();spring(1);pull(0);PTR.classList.remove('spin');PTR.style.setProperty('--o',0);
  if(!still())$$('.it',MAS).slice(0,24).forEach((t,i)=>t.animate([{opacity:0,transform:'translateY(26px) scale(.93)'},{opacity:1,transform:'none'}],{duration:560,delay:i*30,easing:'cubic-bezier(.2,.9,.25,1.15)',fill:'backwards'}));
  hap('ok');setTimeout(()=>{pBusy=0},400)}
 let qt,pq=0;
@@ -552,7 +563,8 @@ async function findPeople(){const box=$('#ppl'),q=$('#q').value.trim().replace(/
    const q2=f?await sb.from('follows').delete().eq('follower',user.id).eq('followee',x.id):await sb.from('follows').insert({follower:user.id,followee:x.id});
    if(q2.error){f?FOL.add(x.id):FOL.delete(x.id);paint();toast('Could not update follow. Try again.');hap('no')}};c.append(fb);return c}));
  if(!list.length)box.append(h('span','mut','No people match.'))}
-$('#q').oninput=()=>{clearTimeout(qt);qt=setTimeout(()=>{renderExplore();findPeople()},200)};
+$('#q').oninput=()=>{clearTimeout(qt);qt=setTimeout(()=>{const q=$('#q').value.trim();if(q.startsWith('#')&&tagKey(q)){setDiscoveryTag(tagKey(q));$('#ppl').replaceChildren()}else{if(isPostsRoute()&&!specialTag(tag)&&!q){history.replaceState(null,'','#/posts');setDiscoveryTag('All')}else renderExplore();findPeople()}},200)};
+$('#to-atlas').onclick=()=>openAtlas();$('#clear-tag').onclick=()=>{if(isPostsRoute())openExplorePosts();else{setDiscoveryTag('All');$('#q').value='';renderExplore()}};
 /* ---------- activity ---------- */
 function renderAct(){const a=$('#act');a.innerHTML='';const w=h('div','pf');w.append(h('h3','nm','Activity'));w.firstChild.style.margin='24px 0 16px';
  const ev=['liked','saved','commented on','started following you after seeing'];
@@ -566,41 +578,56 @@ function sketchEd(init,done){const w=h('div','',`<h3>p5 sketch</h3><div class="p
  Object.keys(SK).forEach(k=>{const b=h('button','glass pill',k);b.onclick=()=>{cd.value=SK[k];run()};$('#tp',w).append(b)});
  cd.oninput=()=>{clearTimeout(tm);tm=setTimeout(run,700)};run();$('#ad',w).onclick=()=>{done(cd.value);o.remove()}}
 let PEND=null;
-function openPublish(pre){
- if(need('Sign in to post to Alive.')){if(Array.isArray(pre)&&pre.length)PEND=pre;return}
+function openPublish(pre,mode='',topic=''){
+ if(!topic){const m=location.hash.match(/^#\/t\/([^/]+)/);if(m)try{topic=decodeURIComponent(m[1])}catch{}}
+ if(online&&!user){PEND={pre,mode,topic};authSheet('Sign in to post to Alive.');return}
+ if(Array.isArray(pre)&&pre.length)mode='media';
  const D={items:[],ar:'o',tags:new Set()};
- const w=h('div','',`<h3 id="pt">Add media</h3><div class="pfr" id="pfr"></div>
+ const w=h('div','',`<h3 id="pt">Create a post</h3><div class="pfr" id="pfr"></div>
+ <div class="pst composer-kind" data-s="0"><button class="glass" id="choose-text"><strong>Text post</strong><span class="mut">Start with words. Share a thought or idea.</span></button><button class="glass" id="choose-media"><strong>Media post</strong><span class="mut">Photos, videos and sketches, together or on their own.</span></button></div>
  <div class="pst" data-s="1"><label class="dropz" id="dz"><input type="file" id="fl" accept="image/*,video/*" multiple><b style="color:var(--fg)">Add photos or videos</b><span>Drop files here or tap to browse. Add several to make a carousel.</span></label>
  <div class="row"><button class="glass pill" id="sk">+ p5 sketch</button><button class="glass pill" id="cm">Camera</button></div><p class="mut" style="margin:4px 0 0;font-size:13px">Tap a photo to crop and adjust.</p><div class="strip" id="st"></div></div>
  <div class="pst" data-s="2"><label class="k">Shape</label><div class="row" id="ars"></div><p class="mut" style="margin:10px 0 0">Media is cropped to fill the shape. Preview is live.</p></div>
- <div class="pst" data-s="3"><input id="ti" placeholder="Title"><textarea id="ca" placeholder="Caption (or write a note with no media)"></textarea><input id="cr" placeholder="Credits, gear or tools">
- <label class="k">Tags</label><div class="row" id="tg"></div><label class="k" for="atlas-pick">Link an Atlas topic (optional)</label><select class="atlas-pick" id="atlas-pick"><option value="">Standalone post</option></select><p class="mut" id="atlas-caption" style="font-size:12px">Add a topic if there is more to explore.</p><button class="pill on big" id="go" disabled>Publish</button></div>
+ <div class="pst" data-s="3"><label class="k" for="ti">Title (optional)</label><input id="ti" placeholder="Title"><label class="k" for="ca" id="body-label">Caption</label><textarea id="ca" placeholder="Write a caption"></textarea><div id="credit-field"><label class="k" for="cr">Credits (optional)</label><input id="cr" placeholder="Credits, gear or tools"></div>
+ <label class="k" for="tag-name">Tags</label><div class="tag-input"><input id="tag-name" maxlength="80" placeholder="Add your own tag" autocomplete="off"><button id="add-tag" class="glass pill">Add tag</button></div><div class="row tag-list" id="selected-tags" aria-label="Selected tags"></div><label class="k">Suggested tags</label><div class="row" id="tg"></div><p class="mut" id="tag-hint" role="status" style="margin:4px 0">Tags make your post discoverable in Explore Posts.</p><label class="k" for="atlas-pick">Link an Atlas topic (optional)</label><select class="atlas-pick" id="atlas-pick"><option value="">Standalone post</option></select><p class="mut" id="atlas-caption" style="font-size:12px">When linked, your post also appears in the topic’s Library.</p><button class="glass pill" id="new-topic" type="button">+ New Atlas topic</button><div class="composer-topic" id="topic-form" hidden><label class="k" for="topic-name">Topic name</label><input id="topic-name" maxlength="80" placeholder="A new subject"><div class="row"><button class="glass pill" id="cancel-topic">Cancel</button><button class="pill on" id="create-topic">Create &amp; link</button></div><p class="mut" id="topic-state" role="status"></p></div><div class="post-submit"><button class="pill on big" id="go" disabled>Publish</button></div></div>
  <div class="row" id="nav" style="justify-content:space-between;margin-top:14px"><button class="pill" id="bk">Back</button><button class="pill on" id="nx">Next</button></div>`);
- let step=1;const T3=['Add media','Choose a shape','Details'];
+ let step=0,publishing=false;const T3=['Create a post','Add media','Choose a shape','Details'];
  const o=sheet(w),cap=$('#ca',w),go=$('#go',w);
- let topicsLoaded=false;async function fillTopics(){if(topicsLoaded)return;topicsLoaded=true;const select=$('#atlas-pick',w);try{const a=await getAtlas(),ts=await a.topics();for(const t of ts){const opt=document.createElement('option');opt.value=t.key;opt.textContent=t.title;select.append(opt)}}catch{topicsLoaded=false;$('#atlas-caption',w).textContent='Atlas unavailable; you can still publish a standalone post.'}}
+ const select=$('#atlas-pick',w),topicForm=$('#topic-form',w),topicName=$('#topic-name',w),topicState=$('#topic-state',w);let topicsLoaded=false;
+ function topicOption(t){let opt=[...select.options].find(o=>o.value===t.key);if(!opt){opt=document.createElement('option');opt.value=t.key;opt.textContent=t.title;select.append(opt)}return opt}
+ async function fillTopics(){if(topicsLoaded)return;topicsLoaded=true;try{const a=await getAtlas(),ts=await a.topics();for(const t of ts)topicOption(t);if(topic&&[...select.options].some(o=>o.value===topic)&&!select.value)select.value=topic}catch{topicsLoaded=false;$('#atlas-caption',w).textContent='Atlas unavailable; you can still publish a standalone post.'}}
+ $('#new-topic',w).onclick=()=>{topicForm.hidden=false;topicState.textContent=online&&user?'This creates a public Atlas topic.':'Sign in and connect to create a public topic.';topicName.value=$('#tag-name',w).value.trim()||[...D.tags].at(-1)||'';topicName.focus()};
+ $('#cancel-topic',w).onclick=()=>{topicForm.hidden=true};
+ $('#create-topic',w).onclick=async()=>{const title=topicName.value.trim(),key=tagKey(title);if(!key||!title){topicState.textContent='Enter a topic name.';return}if(!online||!user){topicState.textContent='Sign in and connect to create a public topic.';return}
+ const create=$('#create-topic',w);create.disabled=true;topicState.textContent='Creating…';try{const a=await getAtlas(),t=await a.createLinkedTopic(title);topicOption(t);select.value=t.key;topicForm.hidden=true;$('#atlas-caption',w).textContent='Linked to '+t.title+'. This post will appear in its Library.'}catch(e){topicState.textContent=e.message||'Could not create this topic. Try again.'}finally{create.disabled=false}};
+ select.onchange=()=>{$('#atlas-caption',w).textContent=select.value?'This post will appear in the topic’s Library.':'When linked, your post also appears in the topic’s Library.'};
  const arv=()=>D.ar=='o'?clamp(D.items[0]?D.items[0].ar:.8,.5,2):D.ar;
  const refresh=()=>{const a=arv(),f=$('#pfr',w);f.style.cssText=`width:min(100%,${Math.min(300*a,420)}px,calc(38dvh*${a}));aspect-ratio:${a};display:${D.items.length&&step>1?'block':'none'}`;f.innerHTML='';if(D.items.length&&step>1)f.append(media({items:D.items,ar:a},{}));
   const st=$('#st',w);st.innerHTML='';D.items.forEach((it,i)=>{const t=h('div','tile');t.append(it.t=='p5'?h('div','tx','p5'):it.t=='video'?Object.assign(h('video'),{src:it.url+'#t=0.1',muted:true}):Object.assign(h('img'),{src:it.url}));
    const x=h('b','','✕');x.onclick=ev=>{ev.stopPropagation();D.items.splice(i,1);refresh()};const u=h('u','',`<button style="color:#fff">‹</button><button style="color:#fff">›</button>`);const[l,r]=$$('button',u);
    l.onclick=ev=>{ev.stopPropagation();if(i>0){[D.items[i-1],D.items[i]]=[D.items[i],D.items[i-1]];refresh()}};r.onclick=ev=>{ev.stopPropagation();if(i<D.items.length-1){[D.items[i+1],D.items[i]]=[D.items[i],D.items[i+1]];refresh()}};if(it.t=='image'){t.style.cursor='pointer';t.title='Crop and adjust';t.onclick=()=>editPhoto(it,refresh)}t.append(x,u);st.append(t)});
   const ch=$('#ars',w);ch.innerHTML='';AR.forEach(([n,v])=>{const b=h('button','glass pill'+(D.ar==v?' on':''),n);b.onclick=async()=>{D.ar=v;await Promise.all(D.items.map(i=>reshape(i,v)));refresh()};ch.append(b)});
-  go.disabled=!(D.items.length||cap.value.trim())};
- const show=n=>{const sk=n==2&&!D.items.length;step=sk?3:n;$$('.pst',w).forEach(e=>{const on=e.dataset.s==step;e.hidden=!on;if(on)e.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:260,easing:'ease-out'})});$('#pt',w).textContent=T3[step-1];if(step===3)void fillTopics();$('#bk',w).style.visibility=step>1?'visible':'hidden';$('#nx',w).style.display=step<3?'':'none';refresh()};
- $('#nx',w).onclick=()=>{hap('l');show(step+1)};$('#bk',w).onclick=()=>{hap('l');show(step==3&&!D.items.length?1:step-1)};
+  go.disabled=publishing||!(D.items.length||cap.value.trim())};
+ const show=n=>{const sk=n==2&&!D.items.length;step=sk?3:n;$$('.pst',w).forEach(e=>{const on=e.dataset.s==step;e.hidden=!on;if(on)e.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:260,easing:'ease-out'})});$('#pt',w).textContent=step===3&&mode==='text'?'Text post':T3[step];if(step===3){void fillTopics();$('#body-label',w).textContent=mode==='text'?'Your text':'Caption';cap.placeholder=mode==='text'?'What’s on your mind?':'Write a caption';cap.classList.toggle('text-body',mode==='text');$('#credit-field',w).hidden=mode==='text'}$('#bk',w).style.visibility=step>0?'visible':'hidden';$('#nx',w).style.display=step>0&&step<3?'':'none';refresh()};
+ $('#choose-text',w).onclick=()=>{if(D.items.length){toast('Remove your media first to switch to a text-only post');return}mode='text';show(3);cap.focus()};$('#choose-media',w).onclick=()=>{mode='media';show(1)};
+ $('#nx',w).onclick=()=>{hap('l');if(step===1&&!D.items.length){toast('Add media, or go back and choose Text post');return}show(step+1)};$('#bk',w).onclick=()=>{hap('l');if(step===3&&mode==='text'){show(0);return}show(step===3&&!D.items.length?1:step-1)};
  const add=async fs=>{const r=(await Promise.all([...fs].map(natural))).filter(Boolean);D.items.push(...r);refresh();if(r.length==1&&r[0].t=='image'){if(D.items.length==1){const nx=()=>{D.ar='o';show(3)};editPhoto(r[0],nx,nx)}else editPhoto(r[0],refresh)}};
  $('#fl',w).onchange=e=>add(e.target.files);const dz=$('#dz',w);
  dz.ondragover=e=>{e.preventDefault();dz.classList.add('hot')};dz.ondragleave=()=>dz.classList.remove('hot');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('hot');add(e.dataTransfer.files)};
- const tg=()=>{const t=$('#tg',w);t.innerHTML='';['film','digital','series','process','music','p5'].forEach(n=>{const b=h('button','glass pill'+(D.tags.has(n)?' on':''),n);b.onclick=()=>{D.tags.has(n)?D.tags.delete(n):D.tags.add(n);tg()};t.append(b)})};
- $('#cm',w).style.display=CAM?'':'none';$('#cm',w).onclick=()=>{o.remove();openCamera()};$('#sk',w).onclick=()=>sketchEd('',c=>{D.items.push({t:'p5',code:c,ar:1});D.tags.add('p5');tg();refresh()});
- cap.oninput=refresh;tg();show(1);if(pre&&pre.length)add(pre);
- go.onclick=async()=>{go.disabled=true;go.textContent=online?'Uploading…':'Publishing…';
+ const tagInput=$('#tag-name',w),tagHint=$('#tag-hint',w);
+ function addTag(value){const t=tagKey(value);if(!t){tagHint.textContent='Enter a tag with letters or numbers.';return false}if(D.tags.has(t)){tagHint.textContent='#'+t+' is already added.';return true}if(D.tags.size>=12){tagHint.textContent='Use up to 12 tags per post.';return false}D.tags.add(t);tagHint.textContent='#'+t+' added.';tg();return true}
+ const tg=()=>{const t=$('#tg',w),selected=$('#selected-tags',w);t.replaceChildren();selected.replaceChildren();for(const n of D.tags){const b=h('button','glass pill on');b.textContent='#'+n+' ×';b.setAttribute('aria-label','Remove tag '+n);b.onclick=()=>{D.tags.delete(n);tagHint.textContent='#'+n+' removed.';tg()};selected.append(b)}
+ const suggestions=[...new Set([...POST_TAGS,...P.flatMap(publicTags)])].filter(n=>!D.tags.has(n)).slice(0,14);for(const n of suggestions){const b=h('button','glass pill');b.textContent='#'+n;b.onclick=()=>addTag(n);t.append(b)}};
+ const addInput=()=>{if(addTag(tagInput.value))tagInput.value=''};$('#add-tag',w).onclick=addInput;tagInput.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addInput()}};
+ $('#cm',w).style.display=CAM?'':'none';$('#cm',w).onclick=()=>{o.remove();openCamera()};$('#sk',w).onclick=()=>sketchEd('',c=>{D.items.push({t:'p5',code:c,ar:1});addTag('p5');refresh()});
+ cap.oninput=refresh;tg();show(mode==='text'?3:mode==='media'?1:0);if(Array.isArray(pre)&&pre.length)add(pre);
+ go.onclick=async()=>{if(publishing||(!D.items.length&&!cap.value.trim()))return;if(tagInput.value.trim()&&!addTag(tagInput.value))return;tagInput.value='';publishing=true;go.disabled=true;go.textContent=online?'Uploading…':'Publishing…';
   const items=D.items.length?D.items:[{t:'note',text:cap.value.trim(),ar:.8}],ar=D.items.length?arv():.8;
   const rec={id:'u'+Date.now(),seed:Math.floor(Math.random()*90)+5,items:items.map(i=>({t:i.t,blob:i.blob,code:i.code,text:i.text,ar:i.ar})),ar,title:$('#ti',w).value,caption:cap.value,credits:$('#cr',w).value,tags:[...new Set([...D.tags,...($('#atlas-pick',w).value?[$('#atlas-pick',w).value,'atlas:'+$('#atlas-pick',w).value]:[])])],mine:true};
   try{if(online&&user){await publishRemote(rec,items);await loadRemote()}else{await idb('readwrite',s=>s.put(rec));LOCAL.unshift({...rec,items});rebuildP()}
-   o.remove();renderAll();go2('feed');toast(online&&user?'Published':'Saved on this device');hap('ok')}
-  catch(e){go.disabled=false;go.textContent='Publish';toast('Upload failed: '+(e.message||'try again'));hap('no')}}}
-$('#add').onclick=openPublish;
+   o.remove();drawChips();renderAll();go2('feed');toast(online&&user?'Published':'Saved on this device');hap('ok')}
+  catch(e){publishing=false;refresh();go.textContent='Publish';toast('Upload failed: '+(e.message||'try again'));hap('no')}}}
+$('#add').onclick=()=>openPublish();
 /* ---------- photo editor: crop grid + adjust ---------- */
 const PRAT=[['Original','o'],['1:1',1],['4:5',.8],['3:4',.75],['9:16',9/16],['4:3',4/3],['16:9',16/9]];
 const PADJ=[['b','Brightness'],['c','Contrast'],['s','Saturation'],['w','Warmth'],['f','Fade'],['v','Vignette']];
@@ -764,7 +791,8 @@ function editMe(){const f=h('div','');const sw=['#ffffff','#ff4d2e','#3d7bff','#
   HAP=$('#hp',f).checked;ls.set('hap',HAP);me=E;const ok=await saveProfile();if(!ok){me=prev;return}if(!user)ls.set('me',me);applyMe();o.remove();renderMe();toast('Saved');hap('ok')}}
 /* ---------- nav + liquid indicator (two-edge spring) ---------- */
 const tabs=$('#tabs'),ind=$('#ind');let eL=0,eR=60,vL=0,vR=0,tL=0,tR=60,sRaf=0,lastT=0,fast=false,curV='feed';
-const tbs=()=>$$('#tabs [data-v]'),tabBox=v=>{const b=tbs().find(x=>x.dataset.v==(v==='discover'?'feed':v));return[b.offsetLeft,b.offsetLeft+b.offsetWidth]};
+const tabFor=v=>v==='discover'?(isPostsRoute()?'explore':'feed'):v;
+const tbs=()=>$$('#tabs [data-v]'),tabBox=v=>{const b=tbs().find(x=>x.dataset.v===tabFor(v));return[b.offsetLeft,b.offsetLeft+b.offsetWidth]};
 function aim(l,r,f){tL=l;tR=r;fast=!!f;if(!sRaf)sRaf=requestAnimationFrame(stepS)}
 function stepS(t){const dt=Math.min(2.2,(t-(lastT||t))/16.7||1);lastT=t;const right=(tL+tR)>(eL+eR),m=fast?1.6:1,kl=(right?.085:.21)*m,kr=(right?.21:.085)*m,c=Math.pow(.77,dt);
  vL=(vL+(tL-eL)*kl*dt)*c;vR=(vR+(tR-eR)*kr*dt)*c;eL+=vL*dt;eR+=vR*dt;
@@ -772,8 +800,8 @@ function stepS(t){const dt=Math.min(2.2,(t-(lastT||t))/16.7||1);lastT=t;const ri
  ind.style.translate=L+'px 0';ind.style.transform=`scaleY(${1-sq})`;ind.style.width=w+'px';
  if(Math.abs(vL)+Math.abs(vR)>.03||Math.abs(tL-eL)+Math.abs(tR-eR)>.3)sRaf=requestAnimationFrame(stepS);else{eL=tL;eR=tR;vL=vR=0;ind.style.translate=eL+'px 0';ind.style.transform='none';ind.style.width=(eR-eL)+'px';sRaf=0;lastT=0}}
 function snapInd(v){const[l,r]=tabBox(v);eL=tL=l;eR=tR=r;vL=vR=0;ind.style.translate=l+'px 0';ind.style.transform='none';ind.style.width=(r-l)+'px'}
-function go2(v,fromRoute=false){if(v!=curV)hap('m');if(v==='explore'&&!fromRoute&&!isAtlasRoute()){location.hash='#/atlas'}else if(v!=='explore'&&!fromRoute&&isAtlasRoute()){history.pushState(null,'','#/home')}if(v!=='explore')atlasModule?.hide();curV=v;$$('.view').forEach(x=>x.classList.toggle('on',x.id==v));tbs().forEach(b=>b.classList.toggle('on',b.dataset.v==(v==='discover'?'feed':v)));const[l,r]=tabBox(v==='discover'?'feed':v);aim(l,r,false);$('#top').style.display=(v=='feed'||v=='discover')?'flex':'none';$('#browse').textContent=v==='discover'?'Home':'Browse';
- if(v=='explore')void showAtlas();if(v=='discover')renderExplore();if(v=='act')renderAct();if(v=='me')renderMe()}
+function go2(v,fromRoute=false){if(v!=curV)hap('m');if(v==='explore'&&!fromRoute&&!isAtlasRoute()){location.hash='#/atlas'}else if(v!=='explore'&&v!=='discover'&&!fromRoute&&(isAtlasRoute()||isPostsRoute())){history.pushState(null,'','#/home')}if(v!=='explore')atlasModule?.hide();curV=v;$$('.view').forEach(x=>x.classList.toggle('on',x.id==v));tbs().forEach(b=>b.classList.toggle('on',b.dataset.v===tabFor(v)));const[l,r]=tabBox(v);aim(l,r,false);$('#top').style.display=v==='feed'?'flex':'none';$('#browse').textContent=v==='discover'?'Home':'Browse';
+ if(v=='explore')void showAtlas();if(v=='discover'){drawChips();renderExplore();if(!specialTag(tag))void fetchTagPosts()}if(v=='act')renderAct();if(v=='me')renderMe()}
 let tdrag=false,tx0=0,tlast=0,hov=null;
 tabs.addEventListener('pointerdown',e=>{if(e.target.closest('.plus'))return;tdrag=true;tx0=tlast=e.clientX;hov=null;tabs.classList.add('press');try{tabs.setPointerCapture(e.pointerId)}catch{}});
 tabs.addEventListener('pointermove',e=>{if(!tdrag||Math.abs(e.clientX-tx0)<4)return;const r=tabs.getBoundingClientRect(),bs=tbs(),x=e.clientX-r.left,cur=bs.reduce((b,c)=>Math.abs(c.offsetLeft+c.offsetWidth/2-x)<Math.abs(b.offsetLeft+b.offsetWidth/2-x)?c:b),w=cur.offsetWidth;
@@ -783,8 +811,8 @@ tabs.addEventListener('pointerup',endT);tabs.addEventListener('click',e=>{const 
 const setTheme=t=>{document.documentElement.dataset.theme=t;atlasModule?.syncTheme(t);$('#theme').textContent=t=='dark'?'Light':'Dark';ls.set('th',t);const m=$('meta[name=theme-color]');if(m)m.content=t=='dark'?'#000000':'#ffffff';drawBrand()};
 $('#theme').onclick=()=>setTheme(document.documentElement.dataset.theme=='dark'?'light':'dark');
 $('#mode').onclick=()=>{mode=mode=='drum'?'flat':'drum';ls.set('mode',mode);renderFeed()};
-curV='feed';go2(isAtlasRoute()?'explore':'feed',true);$('#browse').onclick=()=>go2(curV==='discover'?'feed':'discover');
-function renderAll(){exKey='';renderFeed();if(curV=='me')renderMe();if(curV=='discover')renderExplore();if(curV=='act')renderAct()}
+curV='feed';go2(isAtlasRoute()?'explore':isPostsRoute()?'discover':'feed',true);if(isPostsRoute())route();$('#browse').onclick=()=>{setDiscoveryTag('For you');go2('discover')};
+function renderAll(){exKey='';renderFeed();if(curV=='me')renderMe();if(curV=='discover'){renderExplore();if(!specialTag(tag))void fetchTagPosts()}if(curV=='act')renderAct()}
 /* ---------- boot ---------- */
 setTheme(ls.get('th','dark'));applyMe();drawChips();renderFeed();snapInd(curV);requestAnimationFrame(()=>snapInd(curV));addEventListener('resize',()=>{snapInd(curV);exKey=''});
 (function(){const c=$('#sc'),sp=$('#splash'),t0=performance.now(),rm=matchMedia('(prefers-reduced-motion:reduce)').matches;let done=false;

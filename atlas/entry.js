@@ -37107,16 +37107,35 @@ async function nh() {
 		title: t
 	}));
 }
-function rh() {
-	A(null), ah?.unmount(), ah = void 0, oh?.replaceChildren(document.createElement("slot"));
+async function rh(e) {
+	await th();
+	let t = ce(e).replace(/-+$/, "");
+	if (!t || e.trim().length > 80) throw Error("Enter a valid topic name.");
+	let n = await nu("alive_start_topic", { p: {
+		key: t,
+		title: e.trim(),
+		description: "",
+		field: "other"
+	} });
+	if (!n?.key) throw Error("The topic could not be created.");
+	return k((e) => ({ topics: {
+		...e.topics,
+		[n.key]: n
+	} })), {
+		key: n.key,
+		title: n.title
+	};
 }
-function ih(e) {
+function ih() {
+	A(null), oh?.unmount(), oh = void 0, sh?.replaceChildren(document.createElement("slot"));
+}
+function ah(e) {
 	O().prefs.theme !== e && N({ theme: e });
 }
-var ah, oh;
-async function sh(e) {
-	if (await th(), ah) return;
-	oh = e.shadowRoot ?? e.attachShadow({ mode: "open" }), oh.replaceChildren();
+var oh, sh;
+async function ch(e) {
+	if (await th(), oh) return;
+	sh = e.shadowRoot ?? e.attachShadow({ mode: "open" }), sh.replaceChildren();
 	let t = document.createElement("style");
 	t.textContent = y.replaceAll(":root", ":host").replace(/:host(\[[^\]]+\](?:\[[^\]]+\])*)/g, ":host($1)").replace(/^html\s*\{/gm, ":host {").replace(/^body\s*\{/gm, ":host {").replace(/\[data-(kb|calm)\]/g, ":host([data-$1])") + `
     @font-face {font-family:'Atkinson Hyperlegible';src:url(${Qm}) format('woff2');font-weight:400}
@@ -37129,7 +37148,7 @@ async function sh(e) {
     .view {padding-bottom:30px}
     .topic .compose {bottom:0} .topic .talk {padding-bottom:20px} .topic .compose {padding-bottom:8px}
     .embedded-tools {position:relative;z-index:5;display:flex;gap:6px;justify-content:space-between;align-items:center;padding:calc(var(--st) + 8px) 12px 0}
-    .embedded-tools strong {font-size:1.15rem;letter-spacing:-.045em}
+    .embedded-tools strong {font-size:1.05rem;letter-spacing:-.045em;white-space:nowrap} .embedded-tools .btnrow{gap:2px;flex-wrap:nowrap}
     .embedded-tools .btn {min-height:44px;padding:5px 10px;font-size:.82rem}
     .embedded-tools + main {--st:0px}
     .net {padding:6px 12px}
@@ -37138,9 +37157,9 @@ async function sh(e) {
     @media(max-width:359px){.embedded-tools {gap:3px}.embedded-tools .btn {padding-inline:6px}}
   `;
 	let n = document.createElement("div");
-	n.id = "atlas-root", n.style.cssText = "position:absolute;inset:0", oh.append(t, n), ah = (0, v.createRoot)(n), ah.render(/* @__PURE__ */ (0, Y.jsx)(ch, { host: e }));
+	n.id = "atlas-root", n.style.cssText = "position:absolute;inset:0", sh.append(t, n), oh = (0, v.createRoot)(n), oh.render(/* @__PURE__ */ (0, Y.jsx)(lh, { host: e }));
 }
-function ch({ host: e }) {
+function lh({ host: e }) {
 	let [t] = Jd().split("?"), [, n = "", r = "", i = ""] = t.split("/").map((e) => {
 		try {
 			return decodeURIComponent(e);
@@ -37183,9 +37202,16 @@ function ch({ host: e }) {
 								}),
 								/* @__PURE__ */ (0, Y.jsx)(X, {
 									look: "bare",
+									onClick: () => {
+										location.hash = "#/posts";
+									},
+									children: "Posts"
+								}),
+								/* @__PURE__ */ (0, Y.jsx)(X, {
+									look: "bare",
 									icon: "plus",
-									onClick: () => A({ name: "create" }),
-									children: "New"
+									"aria-label": "New Atlas topic",
+									onClick: () => A({ name: "create" })
 								}),
 								/* @__PURE__ */ (0, Y.jsx)(X, {
 									look: "bare",
@@ -37239,4 +37265,4 @@ function ch({ host: e }) {
 		]
 	});
 }
-export { th as boot, rh as hide, sh as mount, $l as sb, ih as syncTheme, nh as topics };
+export { th as boot, rh as createLinkedTopic, ih as hide, ch as mount, $l as sb, ah as syncTheme, nh as topics };
