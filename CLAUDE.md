@@ -77,3 +77,7 @@ Plan and priorities: see the "vzn: plan for Claude Code" doc. Work in its build 
 - No new visual styles: reuse `.glass`, the spring easing, and the type scale.
 - No bullets-and-cards sprawl on the profile. It should feel designed, not templated.
 - No secrets in the repo.
+
+## Unified Alive update
+
+The product is now **Alive**. Home retains the existing drum, flat feed and media composer. Explore mounts the actual Atlas within the same shell. The previous media discovery grid is available from Home → Browse. Do not split these into separate websites again. Use the shared Supabase client and existing topic tags for optional post associations; follow the root README for build and checks. Atlas sources come from the user's CONNECT project and use its existing React stack, while the original feed remains plain static HTML. Generated `atlas/entry.js` and `sw.js` must be regenerated after changes and committed together.

@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<title>vzn</title>
+<title>alive</title>
 <link rel="icon" id="fav" href="data:,">
 <style>
 :root{--bg:#000;--fg:#fff;--mut:rgba(255,255,255,.55);--gl:rgba(255,255,255,.08);--gb:rgba(255,255,255,.2);--hi:rgba(255,255,255,.38);--ind:rgba(255,255,255,.17);--ac:#fff;--f:system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;--fh:var(--f);--sp:cubic-bezier(.3,1.5,.5,1);box-sizing:border-box;color-scheme:dark}
@@ -25,7 +25,7 @@ button{background:none;border:0;cursor:pointer;padding:0}
 .brand{padding:8px 18px;font:700 20px var(--f);letter-spacing:-.06em}
 .view{position:absolute;inset:0;display:none;overflow-y:auto;overflow-x:hidden;padding:calc(env(safe-area-inset-top,0px) + 14px) 0 130px;-webkit-overflow-scrolling:touch}
 .view.on{display:block}
-#feed{overflow:hidden;padding:0}#me,#explore{padding-top:0}
+#feed{overflow:hidden;padding:0}#me,#explore,#discover{padding-top:0}#explore{padding:0;overflow:hidden}#atlas-host{position:absolute;inset:0}.atlas-loading{position:absolute;inset:25% 12px auto;text-align:center;color:var(--mut)}.atlas-link{margin:8px 0;min-height:44px;width:100%;justify-content:center}.atlas-pick{width:100%;margin:6px 0 10px}#tabs button{padding-inline:clamp(8px,3vw,14px)}
 #top{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;z-index:30}
 #top div{display:flex;gap:8px}#alive{color:inherit;text-decoration:none}@media(max-width:359px){#top div{gap:5px}#top .pill{padding:8px 10px}}
 /* liquid tab bar */
@@ -169,16 +169,17 @@ label.k{display:block;font-size:12px;color:var(--mut);margin-top:12px}
 #camv .edge{position:absolute;top:110px;bottom:0;right:0;width:16px;z-index:2;touch-action:none}
 @media(prefers-reduced-motion:reduce){#camv{transition:none!important}}
 </style></head><body>
-<div id="splash"><canvas id="sc" width="440" height="440"></canvas><div id="sw">vzn</div></div>
-<div id="top"><b class="glass pill brand">vzn</b><div><a class="glass pill" id="alive" href="https://connect-onthewall.vercel.app/" aria-label="Open Alive, talk about anything">alive</a><button class="glass pill" id="dm">Chat</button><button class="glass pill" id="mode">Drum</button><button class="glass pill" id="theme">Light</button></div></div>
+<div id="splash"><canvas id="sc" width="440" height="440"></canvas><div id="sw">alive</div></div>
+<div id="top"><b class="glass pill brand">alive</b><div><button class="glass pill" id="browse" aria-label="Browse media posts">Browse</button><button class="glass pill" id="dm">Chat</button><button class="glass pill" id="mode">Drum</button><button class="glass pill" id="theme">Light</button></div></div>
 <main>
 <section class="view on" id="feed"></section>
-<section class="view" id="explore"><div class="ex"><input class="glass" id="q" placeholder="Search"><div class="chips" id="chips"></div></div><div class="ppl" id="ppl"></div><div class="mas" id="mas"></div><div id="sen"></div></section>
+<section class="view" id="explore"><div id="atlas-host"><div class="atlas-loading" role="status">Loading Atlas…</div></div></section>
+<section class="view" id="discover"><div class="ex"><input class="glass" id="q" placeholder="Search"><div class="chips" id="chips"></div></div><div class="ppl" id="ppl"></div><div class="mas" id="mas"></div><div id="sen"></div></section>
 <section class="view" id="act"></section>
 <section class="view" id="me"></section>
 </main>
 <nav id="tabs" class="glass"><i id="ind"></i>
-<button data-v="feed" class="on">Feed</button><button data-v="explore">Explore</button><button class="plus" id="add" aria-label="New post">+</button><button data-v="act">Activity</button><button data-v="me">Profile</button>
+<button data-v="feed" class="on">Home</button><button data-v="explore">Explore</button><button class="plus" id="add" aria-label="New post">+</button><button data-v="act">Activity</button><button data-v="me">Profile</button>
 </nav>
 <script>
 /* ============ CONFIG: paste your Supabase publishable (anon) key to go live ============ */
@@ -247,7 +248,7 @@ const DEMO=T.map((t,i)=>{const ar=ARS[(i*5+2)%ARS.length],k=i%8==3?'p5':i%8==6?'
  else items=(k=='car'?[0,1,2]:[0]).map(j=>({t:'image',url:art(s+j*5,ar),ar}));
  return{id:'d'+i,seed:s,items,ar:items[0].ar,title:t,mine:i%3==0,author:i%3==0?null:others[i%4],caption:k=='note'?NOTES[i%3]:'Made over a long weekend. Shot, cut apart, rebuilt.',credits:G[i%6],tags:k=='p5'?['p5','digital']:[TG[i%5]]}});
 let LOCAL=[],REMOTE=[],P=[...DEMO];
-const rebuildP=()=>{P=online&&REMOTE.length?[...REMOTE,...LOCAL]:[...LOCAL,...(online?DEMO.map(d=>({...d,mine:false,author:d.author||'CK'})):DEMO)]};
+const rebuildP=()=>{P=online&&user?[...REMOTE]:online&&REMOTE.length?[...REMOTE,...LOCAL]:[...LOCAL,...(online?DEMO.map(d=>({...d,mine:false,author:d.author||'CK'})):DEMO)]};
 const nameOf=p=>p.mine?me.name:p.author;
 const av=n=>art([...n].reduce((a,c)=>a+c.charCodeAt(0),7),1);
 const thumb=p=>{const i=p.items.find(x=>x.t=='image');return i?i.url:art(p.seed,1)};
@@ -316,16 +317,24 @@ function sheet(inner,cls=''){nSheets++;hap('m');const o=h('div','ov'),s=h('div',
 document.addEventListener('keydown',e=>{if(e.key=='Escape'){const o=$$('.ov').pop();if(o)o.remove()}});
 /* ---------- supabase ---------- */
 let sb=null,user=null,online=false,authOv=null,cloudErr='';
+let atlasModule=null,atlasPromise=null;
+function getAtlas(){return atlasPromise||(atlasPromise=import('./atlas/entry.js').then(m=>(atlasModule=m)).catch(e=>{atlasPromise=null;throw e}))}
+const isAtlasRoute=()=>/^#\/(atlas|t|i|p|nearby|join|you|search)(?:\/|\?|$)/.test(location.hash);
+const atlasTag=t=>typeof t==='string'&&t.startsWith('atlas:')?t.slice(6):'';
+const atlasKey=p=> (p.tags||[]).map(atlasTag).find(k=>/^[\p{L}\p{N}][\p{L}\p{N}-]{0,79}$/u.test(k))||'';
+async function showAtlas(){const host=$('#atlas-host');if(!host.querySelector('.atlas-loading')&&!host.shadowRoot?.childNodes.length){const status=h('div','atlas-loading','Loading Atlas…');status.setAttribute('role','status');host.append(status)}try{const a=await getAtlas();await a.boot();if(curV!=='explore')return;a.syncTheme(document.documentElement.dataset.theme==='light'?'light':'dark');await a.mount(host);if(curV!=='explore'){a.hide();return}host.querySelector('.atlas-loading')?.remove()}catch(e){console.warn('Atlas load:',e);const status=host.querySelector('.atlas-loading');if(status){status.textContent='Atlas could not load. ';const retry=h('button','glass pill','Retry');retry.onclick=showAtlas;status.append(retry)}}}
+function openAtlas(key=''){const hash='#/atlas'+(key?'/'+encodeURIComponent(key):'');if(location.hash!==hash)location.hash=hash;go2('explore',true)}
+function openAtlasTopic(key){if(!/^[\p{L}\p{N}][\p{L}\p{N}-]{0,79}$/u.test(key))return;location.hash='#/t/'+encodeURIComponent(key);go2('explore',true)}
+$('#atlas-host').addEventListener('atlas-theme',e=>{if(e.detail!==document.documentElement.dataset.theme)setTheme(e.detail)});
 const loadJS=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.append(s)});
 const tmo=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);
 const pub=path=>sb.storage.from('media').getPublicUrl(path).data.publicUrl;
 async function sbInit(){cloudErr='';if(!VZN.key){cloudErr='no API key configured';return}
- try{await tmo(loadJS('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js'),7000);
-  sb=window.supabase.createClient(VZN.url,VZN.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ try{const a=await tmo(getAtlas(),12000);sb=a.sb;
   const{data}=await sb.auth.getSession();user=data.session?data.session.user:null;
   const r=await tmo(sb.from('posts').select('id',{head:true,count:'exact'}),7000);if(r.error)throw r.error;online=true;
   sb.auth.onAuthStateChange((ev,s)=>{const u=s?s.user:null;if(ev=='PASSWORD_RECOVERY')setTimeout(newPwSheet,300);if((u&&u.id)!==(user&&user.id)){user=u;afterAuth()}})}
- catch(e){online=false;sb=null;cloudErr=(e&&e.message)||'unreachable';console.warn('vzn cloud:',e)}}
+ catch(e){online=false;sb=null;cloudErr=(e&&e.message)||'unreachable';console.warn('Alive cloud:',e)}}
 async function afterAuth(){if(authOv){authOv.remove();authOv=null}dmInit();await loadProfile();await loadRemote();await loadCounts();await loadFollowing();drawChips();renderAll();if(user){toast('Signed in');if(!me.onboarded)onboard();else if(PEND){const f=PEND;PEND=null;setTimeout(()=>openPublish(f),400)}}}
 async function loadRemote(){if(!online)return;
  const{data,error}=await sb.from('posts').select(POSTSEL).order('created_at',{ascending:false}).limit(80);
@@ -347,7 +356,7 @@ async function saveProfile(){if(!online||!user)return true;
   const r=await sb.from('profiles').update({display_name:me.name,username:me.handle.toLowerCase().replace(/[^a-z0-9_.]/g,'').slice(0,30),bio:me.bio,avatar_url:me.avatarImg||null,settings:s}).eq('id',user.id);if(r.error)throw r.error;return true}
  catch(e){toast(/duplicate|unique/i.test(e.message||'')?'That handle is taken':'Could not save profile: '+(e.message||'try again'));return false}}
 const AMSG={'Invalid login credentials':'That email and password don’t match, or the email isn’t confirmed yet.','Email not confirmed':'Confirm your email first. Check your inbox, then sign in.','User already registered':'That email already has an account. Sign in instead.'};
-function authSheet(msg,mode='in'){if(!online){const w=h('div','',`<h3>Can’t reach vzn cloud</h3><p class="mut" style="line-height:1.5">${esc(cloudErr||'The connection failed')}. Check your network and try again. Your work stays saved on this device.</p><button class="pill on big" id="rt">Try again</button><div class="mut" id="am" role="status" style="text-align:center;min-height:20px"></div>`);const o=sheet(w);
+function authSheet(msg,mode='in'){if(!online){const w=h('div','',`<h3>Can’t reach Alive cloud</h3><p class="mut" style="line-height:1.5">${esc(cloudErr||'The connection failed')}. Check your network and try again. Your work stays saved on this device.</p><button class="pill on big" id="rt">Try again</button><div class="mut" id="am" role="status" style="text-align:center;min-height:20px"></div>`);const o=sheet(w);
   $('#rt',w).onclick=async()=>{$('#am',w).textContent='Connecting…';await sbInit();if(online){o.remove();await loadProfile();await loadRemote();renderAll();authSheet(msg,mode)}else $('#am',w).textContent='Still offline: '+cloudErr};return}
  const w=h('div',''),redir=location.origin+location.pathname;let busy=false,em='';
  const say=(t,bad)=>{const a=$('#am',w);if(a)a.textContent=t;if(bad)hap('no')},lock=v=>{busy=v;$$('button',w).forEach(b=>b.disabled=v)};
@@ -367,7 +376,7 @@ function authSheet(msg,mode='in'){if(!online){const w=h('div','',`<h3>Can’t re
  view(mode);authOv=sheet(w)}
 function newPwSheet(){const w=h('div','',`<h3>Choose a new password</h3><input id="p1" type="password" autocomplete="new-password" placeholder="New password (6+ characters)"><button class="pill on big" id="go">Update password</button><div class="mut" id="am" style="text-align:center;min-height:20px"></div>`);const o=sheet(w);
  $('#go',w).onclick=async()=>{const p=$('#p1',w).value;if(p.length<6){$('#am',w).textContent='Password needs at least 6 characters.';return}const r=await sb.auth.updateUser({password:p});if(r.error){$('#am',w).textContent=r.error.message;hap('no')}else{o.remove();toast('Password updated');hap('ok')}}}
-function onboard(){const w=h('div','',`<h3>Welcome to vzn</h3><p class="mut">Choose how you appear. You can change everything later in Edit profile.</p><label class="k">Name</label><input id="n" value="${esc(me.name)}" placeholder="Your name"><label class="k">Handle</label><input id="hd" value="${esc(me.handle)}" autocapitalize="off" placeholder="handle"><div class="mut" id="hm" style="min-height:18px"></div><button class="pill on big" id="go">Continue</button><button class="pill big" id="sk2" style="margin-top:6px">Skip for now</button>`);const o=sheet(w);
+function onboard(){const w=h('div','',`<h3>Welcome to Alive</h3><p class="mut">Choose how you appear. You can change everything later in Edit profile.</p><label class="k">Name</label><input id="n" value="${esc(me.name)}" placeholder="Your name"><label class="k">Handle</label><input id="hd" value="${esc(me.handle)}" autocapitalize="off" placeholder="handle"><div class="mut" id="hm" style="min-height:18px"></div><button class="pill on big" id="go">Continue</button><button class="pill big" id="sk2" style="margin-top:6px">Skip for now</button>`);const o=sheet(w);
  let tm,okH=true;const hd=$('#hd',w),hm=$('#hm',w),RE=/^[a-z0-9_.]{2,30}$/;
  hd.oninput=()=>{hd.value=hd.value.toLowerCase().replace(/[^a-z0-9_.]/g,'');clearTimeout(tm);okH=false;if(!RE.test(hd.value)){hm.textContent='Use 2–30 letters, numbers, dots or underscores.';return}hm.textContent='Checking…';
   tm=setTimeout(async()=>{const r=await sb.from('profiles').select('id').eq('username',hd.value).maybeSingle();const free=!r.data||r.data.id==user.id;okH=free;hm.textContent=free?'Available':'Already taken'},350)};
@@ -375,13 +384,14 @@ function onboard(){const w=h('div','',`<h3>Welcome to vzn</h3><p class="mut">Cho
  $('#go',w).onclick=()=>finish(true);$('#sk2',w).onclick=()=>finish(false)}
 const VBADGE='<svg class="vb" viewBox="0 0 24 24" width="18" height="18" role="img" aria-label="Verified creator" style="vertical-align:-3px;margin-left:6px"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="var(--bg,#000)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const need=msg=>{if(online&&!user){authSheet(msg);return true}return false};
-async function publishRemote(rec,items){const{data:post,error}=await sb.from('posts').insert({user_id:user.id,title:rec.title,caption:rec.caption,credits:rec.credits,tags:rec.tags,ar:rec.ar}).select('id').single();if(error)throw error;const rows=[];
+async function publishRemote(rec,items){const{data:post,error}=await sb.from('posts').insert({user_id:user.id,title:rec.title,caption:rec.caption,credits:rec.credits,tags:rec.tags,ar:rec.ar}).select('id').single();if(error)throw error;const rows=[];try{
  for(let i=0;i<items.length;i++){const it=items[i];let path=null;if(it.blob){const ext=((it.blob.name||'').split('.').pop()||'').toLowerCase().replace(/[^a-z0-9]/g,'')||(it.t=='video'?'mp4':'jpg');path=`${user.id}/${post.id}/${i}.${ext}`;const up=await sb.storage.from('media').upload(path,it.blob,{contentType:it.blob.type,upsert:true});if(up.error)throw up.error}
   rows.push({post_id:post.id,position:i,kind:it.t,path,code:it.t=='p5'?it.code:null,body:it.t=='note'?it.text:null,ar:it.ar})}
- const r=await sb.from('post_items').insert(rows);if(r.error)throw r.error}
+ const r=await sb.from('post_items').insert(rows);if(r.error)throw r.error}catch(e){await sb.from('posts').delete().eq('id',post.id);throw e}}
 /* ---------- viewer ---------- */
 /* ---------- public profiles, follows, boards ---------- */
-const route=()=>{const m=location.hash.match(/^#\/u\/([a-z0-9_.]+)/i);if(!m)return;const hd=m[1];history.replaceState(null,'',location.pathname+location.search);profileSheet(hd)};
+const route=async()=>{if(isAtlasRoute()){go2('explore',true);return}const m=location.hash.match(/^#\/u\/([a-z0-9_.]+)/i);if(m){if(!online)return;go2('feed',true);history.replaceState(null,'',location.pathname+location.search);profileSheet(m[1]);return}
+ const p=location.hash.match(/^#(?:\/post\/)?([a-f0-9-]{36}|u[0-9]+)$/i);if(p){go2('feed',true);let post=P.find(x=>x.id==p[1]);if(!post&&online&&/^[a-f0-9-]{36}$/i.test(p[1])){const r=await sb.from('posts').select(POSTSEL).eq('id',p[1]).maybeSingle();if(r.data)post=mapPost(r.data)}if(post){history.replaceState(null,'',location.pathname+location.search);openPost(post)}return}if(location.hash==='#/'||location.hash==='#/home')go2('feed',true)};
 addEventListener('hashchange',route);
 async function profileSheet(handle){
  if(!online){toast('Profiles need the cloud'+(cloudErr?': '+cloudErr:''));return}
@@ -461,7 +471,7 @@ function openPost(p){seen(p);
  const sv=b('',async()=>{if(p.remote&&need('Sign in to save posts.'))return;const on=!state.s[p.id];state.s[p.id]=on;save();up();
   if(p.remote){const r=on?await sb.from('saves').insert({post_id:p.id,user_id:user.id}):await sb.from('saves').delete().eq('post_id',p.id).eq('user_id',user.id);if(r.error){state.s[p.id]=!on;up()}}});
  const up=()=>{lk.textContent=(state.l[p.id]?'Liked':'Like')+(me.hide?'':' · '+cnt());lk.classList.toggle('on',!!state.l[p.id]);sv.textContent=state.s[p.id]?'Saved':'Save';sv.classList.toggle('on',!!state.s[p.id])};up();
- row.append(lk,sv,b('Share',()=>{try{navigator.clipboard.writeText(location.href.split('#')[0]+'#'+p.id)}catch{}toast('Link copied')}));
+ row.append(lk,sv,b('Share',()=>{try{navigator.clipboard.writeText(location.href.split('#')[0]+'#/post/'+p.id)}catch{}toast('Link copied')}));
  if(p.remote&&user)row.append(b('Board',()=>pickBoard(p)));
  if(p.remote&&p.mine)row.append(b('Delete',async()=>{if(!confirm('Delete this post?'))return;const r=await sb.from('posts').delete().eq('id',p.id);if(r.error){toast('Could not delete');return}REMOTE=REMOTE.filter(x=>x.id!=p.id);rebuildP();close();renderAll()}));
  let cms=state.c[p.id]||[];const draw=()=>{cm.innerHTML='';cms.forEach(c=>cm.append(h('div','cm',`<b>${esc(c.n||me.name)}</b> ${esc(c.t||c)}`)))};
@@ -469,6 +479,7 @@ function openPost(p){seen(p);
  const inp=h('input');inp.placeholder='Add a comment';inp.onkeydown=async e=>{if(e.key!='Enter'||!inp.value.trim())return;const t=inp.value.trim();
   if(p.remote){if(need('Sign in to comment.'))return;const r=await sb.from('comments').insert({post_id:p.id,user_id:user.id,body:t.slice(0,500)});if(r.error){toast('Could not comment');return}cms.push({n:me.name,t})}
   else{(state.c[p.id]=state.c[p.id]||[]).push({n:me.name,t});save();cms=state.c[p.id]}inp.value='';hap('l');draw()};
+ const key=atlasKey(p);if(key){const link=h('button','glass pill atlas-link','Explore related Atlas topic ↗');link.onclick=()=>{o.remove();openAtlasTopic(key)};vi.append(link)}
  vi.append(row,inp,cm);const sim=similar(p);if(sim.length){const ml=h('div','mlt');sim.forEach(q=>{const c=h('button','mt');c.setAttribute('aria-label','Open '+(q.title||'post'));c.append(media({items:[q.items[0]]},{still:true}));c.onclick=()=>{close();setTimeout(()=>openPost(q),320)};ml.append(c)});vi.append(h('label','k','More like this'),ml)}
  const wrap=h('div','vwi');wrap.append(dz,vi);o=sheet(wrap,'vw');s=o.sheet;
  const close=()=>o.remove();
@@ -518,7 +529,7 @@ function renderExplore(){const q=$('#q').value.toLowerCase(),cols=innerWidth<700
  exCs=Array.from({length:cols},()=>h('div','mc'));exHs=Array(cols).fill(0);exSeen=new Set();exList=exFilter();exN=0;exMore();$('#mas').replaceChildren(...exCs)}
 if('IntersectionObserver' in window)new IntersectionObserver(es=>{if(!es[0].isIntersecting||curV!='explore')return;if(exN<exList.length)exMore();else exFetchMore()},{rootMargin:'600px'}).observe($('#sen'));
 /* explore refresh: pull down at the top, or tap ↻ */
-const EXV=$('#explore'),MAS=$('#mas'),PTR=h('div','ptr','<b><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="14" pathLength="100"/></svg></b>');MAS.before(PTR);
+const EXV=$('#discover'),MAS=$('#mas'),PTR=h('div','ptr','<b><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="14" pathLength="100"/></svg></b>');MAS.before(PTR);
 let pBusy=0,pTrack=0,pY=0,pD=0;const PTH=72,still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 const pull=d=>{pD=d;MAS.style.transform=d?`translateY(${d}px)`:'';PTR.style.setProperty('--p',Math.min(d/PTH,1));PTR.style.setProperty('--o',Math.min(1,d/30));PTR.classList.toggle('arm',d>=PTH)};
 const spring=on=>MAS.style.transition=on?'transform .5s cubic-bezier(.2,.9,.25,1.12)':'none';
@@ -556,17 +567,18 @@ function sketchEd(init,done){const w=h('div','',`<h3>p5 sketch</h3><div class="p
  cd.oninput=()=>{clearTimeout(tm);tm=setTimeout(run,700)};run();$('#ad',w).onclick=()=>{done(cd.value);o.remove()}}
 let PEND=null;
 function openPublish(pre){
- if(need('Sign in to post to vzn.')){if(Array.isArray(pre)&&pre.length)PEND=pre;return}
+ if(need('Sign in to post to Alive.')){if(Array.isArray(pre)&&pre.length)PEND=pre;return}
  const D={items:[],ar:'o',tags:new Set()};
  const w=h('div','',`<h3 id="pt">Add media</h3><div class="pfr" id="pfr"></div>
  <div class="pst" data-s="1"><label class="dropz" id="dz"><input type="file" id="fl" accept="image/*,video/*" multiple><b style="color:var(--fg)">Add photos or videos</b><span>Drop files here or tap to browse. Add several to make a carousel.</span></label>
  <div class="row"><button class="glass pill" id="sk">+ p5 sketch</button><button class="glass pill" id="cm">Camera</button></div><p class="mut" style="margin:4px 0 0;font-size:13px">Tap a photo to crop and adjust.</p><div class="strip" id="st"></div></div>
  <div class="pst" data-s="2"><label class="k">Shape</label><div class="row" id="ars"></div><p class="mut" style="margin:10px 0 0">Media is cropped to fill the shape. Preview is live.</p></div>
  <div class="pst" data-s="3"><input id="ti" placeholder="Title"><textarea id="ca" placeholder="Caption (or write a note with no media)"></textarea><input id="cr" placeholder="Credits, gear or tools">
- <label class="k">Tags</label><div class="row" id="tg"></div><button class="pill on big" id="go" disabled>Publish</button></div>
+ <label class="k">Tags</label><div class="row" id="tg"></div><label class="k" for="atlas-pick">Link an Atlas topic (optional)</label><select class="atlas-pick" id="atlas-pick"><option value="">Standalone post</option></select><p class="mut" id="atlas-caption" style="font-size:12px">Add a topic if there is more to explore.</p><button class="pill on big" id="go" disabled>Publish</button></div>
  <div class="row" id="nav" style="justify-content:space-between;margin-top:14px"><button class="pill" id="bk">Back</button><button class="pill on" id="nx">Next</button></div>`);
  let step=1;const T3=['Add media','Choose a shape','Details'];
  const o=sheet(w),cap=$('#ca',w),go=$('#go',w);
+ let topicsLoaded=false;async function fillTopics(){if(topicsLoaded)return;topicsLoaded=true;const select=$('#atlas-pick',w);try{const a=await getAtlas(),ts=await a.topics();for(const t of ts){const opt=document.createElement('option');opt.value=t.key;opt.textContent=t.title;select.append(opt)}}catch{topicsLoaded=false;$('#atlas-caption',w).textContent='Atlas unavailable; you can still publish a standalone post.'}}
  const arv=()=>D.ar=='o'?clamp(D.items[0]?D.items[0].ar:.8,.5,2):D.ar;
  const refresh=()=>{const a=arv(),f=$('#pfr',w);f.style.cssText=`width:min(100%,${Math.min(300*a,420)}px,calc(38dvh*${a}));aspect-ratio:${a};display:${D.items.length&&step>1?'block':'none'}`;f.innerHTML='';if(D.items.length&&step>1)f.append(media({items:D.items,ar:a},{}));
   const st=$('#st',w);st.innerHTML='';D.items.forEach((it,i)=>{const t=h('div','tile');t.append(it.t=='p5'?h('div','tx','p5'):it.t=='video'?Object.assign(h('video'),{src:it.url+'#t=0.1',muted:true}):Object.assign(h('img'),{src:it.url}));
@@ -574,7 +586,7 @@ function openPublish(pre){
    l.onclick=ev=>{ev.stopPropagation();if(i>0){[D.items[i-1],D.items[i]]=[D.items[i],D.items[i-1]];refresh()}};r.onclick=ev=>{ev.stopPropagation();if(i<D.items.length-1){[D.items[i+1],D.items[i]]=[D.items[i],D.items[i+1]];refresh()}};if(it.t=='image'){t.style.cursor='pointer';t.title='Crop and adjust';t.onclick=()=>editPhoto(it,refresh)}t.append(x,u);st.append(t)});
   const ch=$('#ars',w);ch.innerHTML='';AR.forEach(([n,v])=>{const b=h('button','glass pill'+(D.ar==v?' on':''),n);b.onclick=async()=>{D.ar=v;await Promise.all(D.items.map(i=>reshape(i,v)));refresh()};ch.append(b)});
   go.disabled=!(D.items.length||cap.value.trim())};
- const show=n=>{const sk=n==2&&!D.items.length;step=sk?3:n;$$('.pst',w).forEach(e=>{const on=e.dataset.s==step;e.hidden=!on;if(on)e.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:260,easing:'ease-out'})});$('#pt',w).textContent=T3[step-1];$('#bk',w).style.visibility=step>1?'visible':'hidden';$('#nx',w).style.display=step<3?'':'none';refresh()};
+ const show=n=>{const sk=n==2&&!D.items.length;step=sk?3:n;$$('.pst',w).forEach(e=>{const on=e.dataset.s==step;e.hidden=!on;if(on)e.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:260,easing:'ease-out'})});$('#pt',w).textContent=T3[step-1];if(step===3)void fillTopics();$('#bk',w).style.visibility=step>1?'visible':'hidden';$('#nx',w).style.display=step<3?'':'none';refresh()};
  $('#nx',w).onclick=()=>{hap('l');show(step+1)};$('#bk',w).onclick=()=>{hap('l');show(step==3&&!D.items.length?1:step-1)};
  const add=async fs=>{const r=(await Promise.all([...fs].map(natural))).filter(Boolean);D.items.push(...r);refresh();if(r.length==1&&r[0].t=='image'){if(D.items.length==1){const nx=()=>{D.ar='o';show(3)};editPhoto(r[0],nx,nx)}else editPhoto(r[0],refresh)}};
  $('#fl',w).onchange=e=>add(e.target.files);const dz=$('#dz',w);
@@ -584,9 +596,9 @@ function openPublish(pre){
  cap.oninput=refresh;tg();show(1);if(pre&&pre.length)add(pre);
  go.onclick=async()=>{go.disabled=true;go.textContent=online?'Uploading…':'Publishing…';
   const items=D.items.length?D.items:[{t:'note',text:cap.value.trim(),ar:.8}],ar=D.items.length?arv():.8;
-  const rec={id:'u'+Date.now(),seed:Math.floor(Math.random()*90)+5,items:items.map(i=>({t:i.t,blob:i.blob,code:i.code,text:i.text,ar:i.ar})),ar,title:$('#ti',w).value,caption:cap.value,credits:$('#cr',w).value,tags:[...D.tags],mine:true};
+  const rec={id:'u'+Date.now(),seed:Math.floor(Math.random()*90)+5,items:items.map(i=>({t:i.t,blob:i.blob,code:i.code,text:i.text,ar:i.ar})),ar,title:$('#ti',w).value,caption:cap.value,credits:$('#cr',w).value,tags:[...new Set([...D.tags,...($('#atlas-pick',w).value?[$('#atlas-pick',w).value,'atlas:'+$('#atlas-pick',w).value]:[])])],mine:true};
   try{if(online&&user){await publishRemote(rec,items);await loadRemote()}else{await idb('readwrite',s=>s.put(rec));LOCAL.unshift({...rec,items});rebuildP()}
-   o.remove();renderAll();go2('feed');toast('Published');hap('ok')}
+   o.remove();renderAll();go2('feed');toast(online&&user?'Published':'Saved on this device');hap('ok')}
   catch(e){go.disabled=false;go.textContent='Publish';toast('Upload failed: '+(e.message||'try again'));hap('no')}}}
 $('#add').onclick=openPublish;
 /* ---------- photo editor: crop grid + adjust ---------- */
@@ -708,7 +720,7 @@ function renderMe(){const v=$('#me');v.innerHTML='';tint(v,me.bg);const mine=P.f
  me.blocks.forEach(b=>{if(!b.on)return;const e=B[b.k]();if(e)w.append(e)});v.append(w)}
 const down=(f,m)=>new Promise(r=>{const i=new Image();i.onload=()=>{const k=Math.min(1,m/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(i.src);r(c.toDataURL('image/jpeg',.82))};i.src=URL.createObjectURL(f)});
 function editMe(){const f=h('div','');const sw=['#ffffff','#ff4d2e','#3d7bff','#19c37d','#ffd400','#c06bff'];const E=JSON.parse(JSON.stringify(me));if(!E.layout||E.layout=='drum')E.layout='explore';
- f.innerHTML=`<h3>Edit profile</h3><div class="mut" style="margin-bottom:4px">${online?(user?'Synced to vzn cloud':'Cloud connected · sign in to sync'):'Saved on this device'}</div>
+ f.innerHTML=`<h3>Edit profile</h3><div class="mut" style="margin-bottom:4px">${online?(user?'Synced to Alive cloud':'Cloud connected · sign in to sync'):'Saved on this device'}</div>
  <section class="es"><h4>You</h4>
   <div class="eav"><div class="av" id="avp" style="border-radius:${RAD[me.shape]}"><img src="${me.avatarImg||av(me.name)}" alt=""></div><div><label class="glass pill" style="cursor:pointer">Change photo<input type="file" accept="image/*" id="avf"></label><div class="row" id="sh" style="margin-top:8px"></div></div></div>
   <div class="fr2"><div><label class="k">Name</label><input id="n" value="${esc(me.name)}" autocomplete="name"></div><div><label class="k">Handle</label><input id="hd" value="${esc(me.handle)}" autocapitalize="none" autocomplete="username"></div></div>
@@ -752,7 +764,7 @@ function editMe(){const f=h('div','');const sw=['#ffffff','#ff4d2e','#3d7bff','#
   HAP=$('#hp',f).checked;ls.set('hap',HAP);me=E;const ok=await saveProfile();if(!ok){me=prev;return}if(!user)ls.set('me',me);applyMe();o.remove();renderMe();toast('Saved');hap('ok')}}
 /* ---------- nav + liquid indicator (two-edge spring) ---------- */
 const tabs=$('#tabs'),ind=$('#ind');let eL=0,eR=60,vL=0,vR=0,tL=0,tR=60,sRaf=0,lastT=0,fast=false,curV='feed';
-const tbs=()=>$$('#tabs [data-v]'),tabBox=v=>{const b=tbs().find(x=>x.dataset.v==v);return[b.offsetLeft,b.offsetLeft+b.offsetWidth]};
+const tbs=()=>$$('#tabs [data-v]'),tabBox=v=>{const b=tbs().find(x=>x.dataset.v==(v==='discover'?'feed':v));return[b.offsetLeft,b.offsetLeft+b.offsetWidth]};
 function aim(l,r,f){tL=l;tR=r;fast=!!f;if(!sRaf)sRaf=requestAnimationFrame(stepS)}
 function stepS(t){const dt=Math.min(2.2,(t-(lastT||t))/16.7||1);lastT=t;const right=(tL+tR)>(eL+eR),m=fast?1.6:1,kl=(right?.085:.21)*m,kr=(right?.21:.085)*m,c=Math.pow(.77,dt);
  vL=(vL+(tL-eL)*kl*dt)*c;vR=(vR+(tR-eR)*kr*dt)*c;eL+=vL*dt;eR+=vR*dt;
@@ -760,24 +772,25 @@ function stepS(t){const dt=Math.min(2.2,(t-(lastT||t))/16.7||1);lastT=t;const ri
  ind.style.translate=L+'px 0';ind.style.transform=`scaleY(${1-sq})`;ind.style.width=w+'px';
  if(Math.abs(vL)+Math.abs(vR)>.03||Math.abs(tL-eL)+Math.abs(tR-eR)>.3)sRaf=requestAnimationFrame(stepS);else{eL=tL;eR=tR;vL=vR=0;ind.style.translate=eL+'px 0';ind.style.transform='none';ind.style.width=(eR-eL)+'px';sRaf=0;lastT=0}}
 function snapInd(v){const[l,r]=tabBox(v);eL=tL=l;eR=tR=r;vL=vR=0;ind.style.translate=l+'px 0';ind.style.transform='none';ind.style.width=(r-l)+'px'}
-function go2(v){if(v!=curV)hap('m');curV=v;$$('.view').forEach(x=>x.classList.toggle('on',x.id==v));tbs().forEach(b=>b.classList.toggle('on',b.dataset.v==v));const[l,r]=tabBox(v);aim(l,r,false);$('#top').style.display=v=='feed'?'flex':'none';
- if(v=='feed'||v=='explore')ls.set('view',v);if(v=='explore')renderExplore();if(v=='act')renderAct();if(v=='me')renderMe()}
+function go2(v,fromRoute=false){if(v!=curV)hap('m');if(v==='explore'&&!fromRoute&&!isAtlasRoute()){location.hash='#/atlas'}else if(v!=='explore'&&!fromRoute&&isAtlasRoute()){history.pushState(null,'','#/home')}if(v!=='explore')atlasModule?.hide();curV=v;$$('.view').forEach(x=>x.classList.toggle('on',x.id==v));tbs().forEach(b=>b.classList.toggle('on',b.dataset.v==(v==='discover'?'feed':v)));const[l,r]=tabBox(v==='discover'?'feed':v);aim(l,r,false);$('#top').style.display=(v=='feed'||v=='discover')?'flex':'none';$('#browse').textContent=v==='discover'?'Home':'Browse';
+ if(v=='explore')void showAtlas();if(v=='discover')renderExplore();if(v=='act')renderAct();if(v=='me')renderMe()}
 let tdrag=false,tx0=0,tlast=0,hov=null;
 tabs.addEventListener('pointerdown',e=>{if(e.target.closest('.plus'))return;tdrag=true;tx0=tlast=e.clientX;hov=null;tabs.classList.add('press');try{tabs.setPointerCapture(e.pointerId)}catch{}});
 tabs.addEventListener('pointermove',e=>{if(!tdrag||Math.abs(e.clientX-tx0)<4)return;const r=tabs.getBoundingClientRect(),bs=tbs(),x=e.clientX-r.left,cur=bs.reduce((b,c)=>Math.abs(c.offsetLeft+c.offsetWidth/2-x)<Math.abs(b.offsetLeft+b.offsetWidth/2-x)?c:b),w=cur.offsetWidth;
  if(hov!==cur){if(hov)hap('l');hov=cur}tlast=e.clientX;aim(clamp(x-w/2,0,r.width-w),clamp(x+w/2,w,r.width),true)});
 const endT=e=>{if(!tdrag)return;tdrag=false;tabs.classList.remove('press');const r=tabs.getBoundingClientRect(),x=e.clientX-r.left,t=tbs().reduce((b,c)=>Math.abs(c.offsetLeft+c.offsetWidth/2-x)<Math.abs(b.offsetLeft+b.offsetWidth/2-x)?c:b);go2(t.dataset.v)};
-tabs.addEventListener('pointerup',endT);tabs.addEventListener('pointercancel',()=>{tdrag=false;tabs.classList.remove('press');const[l,r]=tabBox(curV);aim(l,r)});
-const setTheme=t=>{document.documentElement.dataset.theme=t;$('#theme').textContent=t=='dark'?'Light':'Dark';ls.set('th',t);const m=$('meta[name=theme-color]');if(m)m.content=t=='dark'?'#000000':'#ffffff';drawBrand()};
+tabs.addEventListener('pointerup',endT);tabs.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b&&e.detail===0)go2(b.dataset.v)});tabs.addEventListener('pointercancel',()=>{tdrag=false;tabs.classList.remove('press');const[l,r]=tabBox(curV);aim(l,r)});
+const setTheme=t=>{document.documentElement.dataset.theme=t;atlasModule?.syncTheme(t);$('#theme').textContent=t=='dark'?'Light':'Dark';ls.set('th',t);const m=$('meta[name=theme-color]');if(m)m.content=t=='dark'?'#000000':'#ffffff';drawBrand()};
 $('#theme').onclick=()=>setTheme(document.documentElement.dataset.theme=='dark'?'light':'dark');
 $('#mode').onclick=()=>{mode=mode=='drum'?'flat':'drum';ls.set('mode',mode);renderFeed()};
-curV=ls.get('view','explore');if(curV!='feed'&&curV!='explore')curV='explore';go2(curV);
-function renderAll(){exKey='';renderFeed();if(curV=='me')renderMe();if(curV=='explore')renderExplore();if(curV=='act')renderAct()}
+curV='feed';go2(isAtlasRoute()?'explore':'feed',true);$('#browse').onclick=()=>go2(curV==='discover'?'feed':'discover');
+function renderAll(){exKey='';renderFeed();if(curV=='me')renderMe();if(curV=='discover')renderExplore();if(curV=='act')renderAct()}
 /* ---------- boot ---------- */
 setTheme(ls.get('th','dark'));applyMe();drawChips();renderFeed();snapInd(curV);requestAnimationFrame(()=>snapInd(curV));addEventListener('resize',()=>{snapInd(curV);exKey=''});
 (function(){const c=$('#sc'),sp=$('#splash'),t0=performance.now(),rm=matchMedia('(prefers-reduced-motion:reduce)').matches;let done=false;
  const end=()=>{if(done)return;done=true;sp.classList.add('out');setTimeout(()=>sp.remove(),750)};
  (function f(now){if(done)return;const t=(now-t0)/1000;mark(c,t,1-Math.pow(1-Math.min(1,t/1.5),3),fgc());if(t>.9)$('#sw').classList.add('in');if(t>(rm?.6:2.5))end();else requestAnimationFrame(f)})(t0);sp.onclick=end})();
 idb('readonly',s=>s.getAll()).then(rows=>{if(!rows||!rows.length)return;rows.sort((a,b)=>a.id<b.id?1:-1).forEach(r=>{if(!r.items)r.items=[{t:r.type=='note'?'note':r.type,blob:r.blob,text:r.caption,ar:.8}];r.items.forEach(i=>{if(i.blob)i.url=URL.createObjectURL(i.blob)});r.ar=r.ar||r.items[0].ar||.8;r.tags=Array.isArray(r.tags)?r.tags:[];r.seed=r.seed||7;LOCAL.unshift(r)});rebuildP();renderAll()});
-sbInit().then(async()=>{if(!online){toast('Cloud offline: '+cloudErr);return}await loadProfile();await loadRemote();await loadCounts();await loadFollowing();drawChips();renderAll();route();if(user&&!me.onboarded)onboard()});
+sbInit().then(async()=>{if(!online){toast('Cloud offline: '+cloudErr);route();return}await loadProfile();await loadRemote();await loadCounts();await loadFollowing();drawChips();renderAll();route();if(user&&!me.onboarded)onboard()});
+if('serviceWorker' in navigator && location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script></body></html>
